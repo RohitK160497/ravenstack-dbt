@@ -9,3 +9,5 @@
 ravenstack/target/
 logs/
 ravenstack/dbt_packages/
+# dbt anonymous usage ID (machine-specific)
+.user.yml
