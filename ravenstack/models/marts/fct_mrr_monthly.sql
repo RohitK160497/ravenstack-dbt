@@ -20,8 +20,9 @@ account_mrr as (
     select
         account_id,
         month_start,
-        sum(mrr_amount) as mrr,
-        count(*)        as active_subscriptions
+        sum(mrr_amount)                            as mrr,
+        count(*)                                   as active_subscriptions,
+        count(*) filter (where mrr_amount > 0)     as paid_subscriptions
     from subscription_months
     group by account_id, month_start
 
@@ -50,7 +51,8 @@ filled as (
         account_months.account_id,
         account_months.month_start,
         coalesce(account_mrr.mrr, 0)                  as mrr,
-        coalesce(account_mrr.active_subscriptions, 0) as active_subscriptions
+        coalesce(account_mrr.active_subscriptions, 0) as active_subscriptions,
+        coalesce(account_mrr.paid_subscriptions, 0)   as paid_subscriptions
     from account_months
     left join account_mrr
         on  account_mrr.account_id = account_months.account_id
@@ -62,10 +64,18 @@ with_previous as (
 
     select
         *,
-        coalesce(lag(mrr) over account_window, 0)  as previous_mrr,
-        row_number() over account_window = 1       as is_first_month
+        coalesce(lag(mrr) over (
+            partition by account_id order by month_start
+        ), 0) as previous_mrr,
+
+        -- has this account paid anything in any EARLIER month?
+        -- (trial subscriptions carry $0 MRR, so the first row is not
+        --  necessarily the first paying month)
+        coalesce(max(mrr) over (
+            partition by account_id order by month_start
+            rows between unbounded preceding and 1 preceding
+        ), 0) > 0 as has_paid_before
     from filled
-    window account_window as (partition by account_id order by month_start)
 
 ),
 
@@ -75,12 +85,13 @@ classified as (
         *,
         mrr - previous_mrr as mrr_change,
         case
-            when previous_mrr = 0 and mrr > 0 and is_first_month then 'new'
-            when previous_mrr = 0 and mrr > 0                    then 'reactivation'
-            when previous_mrr > 0 and mrr = 0                    then 'churn'
-            when mrr > previous_mrr                              then 'expansion'
-            when mrr < previous_mrr                              then 'contraction'
-            when mrr > 0                                         then 'retained'
+            when previous_mrr = 0 and mrr > 0 and not has_paid_before then 'new'
+            when previous_mrr = 0 and mrr > 0                         then 'reactivation'
+            when previous_mrr > 0 and mrr = 0                         then 'churn'
+            when mrr > previous_mrr                                   then 'expansion'
+            when mrr < previous_mrr                                   then 'contraction'
+            when mrr > 0                                              then 'retained'
+            when not has_paid_before and active_subscriptions > 0     then 'trial'
             else 'inactive'
         end as mrr_movement
     from with_previous
@@ -94,6 +105,7 @@ select
     month_start,
     last_day(month_start) as month_end,
     active_subscriptions,
+    paid_subscriptions,
     previous_mrr,
     mrr,
     mrr * 12 as arr,

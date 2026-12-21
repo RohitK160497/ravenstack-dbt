@@ -15,7 +15,7 @@ models:
       One row per account per month from the account's first active month
       through mrr_as_of_date. MRR is the month-end snapshot; each month's
       change is classified as new, expansion, contraction, churn,
-      reactivation, retained or inactive.
+      reactivation, retained, trial (before first payment) or inactive.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -45,4 +45,4 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: ['new', 'expansion', 'contraction', 'churn', 'reactivation', 'retained', 'inactive']
+                values: ['new', 'expansion', 'contraction', 'churn', 'reactivation', 'retained', 'trial', 'inactive']
