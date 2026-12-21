@@ -23,7 +23,8 @@ renamed as (
 
         -- flags
         {{ to_boolean('is_trial') }}   as is_trial,
-        {{ to_boolean('churn_flag') }} as is_churned
+                -- CRM flag: independent of churn events and billing, do not use for metrics
+        {{ to_boolean('churn_flag') }} as is_crm_churned
 
     from source
 

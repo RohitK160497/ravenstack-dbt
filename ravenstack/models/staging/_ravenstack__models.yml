@@ -10,7 +10,8 @@ models:
         data_tests: [not_null]
       - name: is_trial
         data_tests: [not_null]
-      - name: is_churned
+      - name: is_crm_churned
+        description: CRM churn flag. Statistically independent of churn events and billing; reference only.
         data_tests: [not_null]
 
   - name: stg_ravenstack__subscriptions
@@ -22,6 +23,9 @@ models:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "end_date is null or end_date >= start_date"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "is_churned = (end_date is not null)"
     columns:
       - name: subscription_id
         data_tests: [unique, not_null]
