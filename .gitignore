@@ -1,0 +1,11 @@
+# Python environment
+.venv/
+
+# DuckDB database files (rebuilt by dbt, never commit)
+*.duckdb
+*.duckdb.wal
+
+# dbt build output
+ravenstack/target/
+logs/
+ravenstack/dbt_packages/
