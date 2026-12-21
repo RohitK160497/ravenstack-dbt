@@ -12,7 +12,17 @@ sources:
       - name: subscriptions
         description: One row per subscription. Dates are M/D/YYYY in this file.
       - name: feature_usage
-        description: One row per usage record. Contains 21 duplicate usage_ids.
+        description: >
+          One row per usage record. usage_id is not unique: 21 ids are each
+          shared by two unrelated events (random id collisions).
+        columns:
+          - name: usage_id
+            data_tests:
+              - unique:
+                  config:
+                    severity: error
+                    warn_if: ">0"
+                    error_if: ">21"
       - name: churn_events
         description: One row per churn event. An account can have several.
       - name: support_tickets

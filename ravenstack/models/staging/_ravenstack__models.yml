@@ -1,0 +1,120 @@
+version: 2
+
+models:
+  - name: stg_ravenstack__accounts
+    description: One row per account, typed and cleaned.
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: signup_date
+        data_tests: [not_null]
+      - name: is_trial
+        data_tests: [not_null]
+      - name: is_churned
+        data_tests: [not_null]
+
+  - name: stg_ravenstack__subscriptions
+    description: One row per subscription. Dates parsed from M/D/YYYY.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "arr_amount = mrr_amount * 12"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "end_date is null or end_date >= start_date"
+    columns:
+      - name: subscription_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ravenstack__accounts')
+                field: account_id
+      - name: start_date
+        data_tests: [not_null]
+      - name: mrr_amount
+        data_tests: [not_null]
+      - name: billing_frequency
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['monthly', 'annual']
+      - name: is_trial
+        data_tests: [not_null]
+      - name: is_upgrade
+        data_tests: [not_null]
+      - name: is_downgrade
+        data_tests: [not_null]
+      - name: is_churned
+        data_tests: [not_null]
+      - name: is_auto_renew
+        data_tests: [not_null]
+
+  - name: stg_ravenstack__feature_usage
+    description: One row per usage event. usage_key is the unique key.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "usage_count >= 0 and usage_duration_secs >= 0 and error_count >= 0"
+    columns:
+      - name: usage_key
+        data_tests: [unique, not_null]
+      - name: subscription_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ravenstack__subscriptions')
+                field: subscription_id
+      - name: usage_date
+        data_tests: [not_null]
+      - name: is_beta_feature
+        data_tests: [not_null]
+
+  - name: stg_ravenstack__churn_events
+    description: One row per churn event.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "refund_amount_usd >= 0"
+    columns:
+      - name: churn_event_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ravenstack__accounts')
+                field: account_id
+      - name: churn_date
+        data_tests: [not_null]
+
+  - name: stg_ravenstack__support_tickets
+    description: One row per support ticket. satisfaction_score is null when not surveyed.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "closed_at is null or closed_at >= submitted_at"
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ravenstack__accounts')
+                field: account_id
+      - name: submitted_at
+        data_tests: [not_null]
+      - name: satisfaction_score
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+      - name: is_escalated
+        data_tests: [not_null]
