@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: fct_support_tickets
+    description: >
+      One row per support ticket with response and resolution timing,
+      satisfaction, escalation, and the account's MRR in the month the
+      ticket was submitted.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('stg_ravenstack__support_tickets')
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_id
+      - name: submitted_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: satisfaction_score
+        description: 1-5. Null when the customer did not answer the survey.
+      - name: is_low_satisfaction
+        description: True for scores of 1 or 2; null when there is no score.
