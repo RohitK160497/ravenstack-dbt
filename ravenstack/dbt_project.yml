@@ -28,3 +28,4 @@ models:
 vars:
   date_spine_start: '2023-01-01'
   mrr_as_of_date: '2024-12-31'
+  health_window_days: 90

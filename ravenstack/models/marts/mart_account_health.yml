@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: mart_account_health
+    description: >
+      One row per account with recent (health_window_days) revenue, usage,
+      support and churn signals, five explainable risk flags, and a
+      health_status of healthy (0 flags), watch (1) or at_risk (2+).
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('dim_accounts')
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "risk_flag_count between 0 and 5"
+    columns:
+      - name: account_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_id
+      - name: health_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['healthy', 'watch', 'at_risk']
+      - name: flag_low_usage
+        description: Recent usage events in the bottom 25% of all accounts.
