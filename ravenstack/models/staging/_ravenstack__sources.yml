@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: ravenstack
+    description: Raw RavenStack CSV exports, read in place from the data folder.
+    config:
+      meta:
+        external_location: "read_csv('../data/ravenstack_{name}.csv', header = true, all_varchar = true)"
+    tables:
+      - name: accounts
+        description: One row per customer account.
+      - name: subscriptions
+        description: One row per subscription. Dates are M/D/YYYY in this file.
+      - name: feature_usage
+        description: One row per usage record. Contains 21 duplicate usage_ids.
+      - name: churn_events
+        description: One row per churn event. An account can have several.
+      - name: support_tickets
+        description: One row per support ticket.
