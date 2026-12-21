@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: int_subscriptions_monthly
+    description: >
+      One row per subscription per month in which it was active at month end
+      (month-end snapshot). Basis for fct_mrr_monthly.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['subscription_id', 'month_start']
+    columns:
+      - name: subscription_month_key
+        data_tests: [unique, not_null]
+      - name: subscription_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ravenstack__subscriptions')
+                field: subscription_id
+      - name: month_start
+        data_tests: [not_null]
+      - name: mrr_amount
+        data_tests: [not_null]
