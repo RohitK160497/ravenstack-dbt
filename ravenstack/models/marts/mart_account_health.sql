@@ -127,11 +127,11 @@ flagged as (
 
         -- risk flags: each one is a simple, explainable rule
         mrr_change_3m < 0                                     as flag_mrr_declining,
-        usage_events_recent <= quantile_cont(usage_events_recent, 0.25) over ()
+        usage_events_recent < quantile_cont(usage_events_recent, 0.25) over ()
                                                               as flag_low_usage,
         escalations_recent > 0                                as flag_recent_escalation,
         low_csat_tickets_recent > 0                           as flag_low_csat,
-        churn_events_recent > 0                               as flag_recent_churn_event
+        churn_events_recent >= 2                              as flag_repeat_churn_events
 
     from combined
 
@@ -145,7 +145,7 @@ scored as (
           + flag_low_usage::int
           + flag_recent_escalation::int
           + flag_low_csat::int
-          + flag_recent_churn_event::int as risk_flag_count
+          + flag_repeat_churn_events::int as risk_flag_count
     from flagged
 
 )

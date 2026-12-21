@@ -36,7 +36,7 @@ select
     -- satisfaction (null = no survey response, not a zero score)
     tickets.satisfaction_score,
     tickets.satisfaction_score is not null                     as has_satisfaction_score,
-    tickets.satisfaction_score <= 2                            as is_low_satisfaction,
+    tickets.satisfaction_score <= 3                            as is_low_satisfaction,
 
     -- escalation
     tickets.is_escalated,
