@@ -9,3 +9,40 @@ models:
         data_tests: [unique, not_null]
       - name: month_start
         data_tests: [not_null]
+
+  - name: fct_mrr_monthly
+    description: >
+      One row per account per month from the account's first active month
+      through mrr_as_of_date. MRR is the month-end snapshot; each month's
+      change is classified as new, expansion, contraction, churn,
+      reactivation, retained or inactive.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['account_id', 'month_start']
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "mrr >= 0 and previous_mrr >= 0"
+    columns:
+      - name: account_month_key
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ravenstack__accounts')
+                field: account_id
+      - name: month_start
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: mrr_movement
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['new', 'expansion', 'contraction', 'churn', 'reactivation', 'retained', 'inactive']
