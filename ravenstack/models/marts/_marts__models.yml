@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per calendar day, from date_spine_start through mrr_as_of_date.
+    columns:
+      - name: date_day
+        description: The calendar day (primary key).
+        data_tests: [unique, not_null]
+      - name: month_start
+        data_tests: [not_null]
