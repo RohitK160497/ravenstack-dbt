@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: fct_subscriptions
+    description: >
+      One row per subscription with its terms, lifecycle, month-end MRR
+      totals and feature usage, as of mrr_as_of_date.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('stg_ravenstack__subscriptions')
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "lifetime_days >= 0"
+    columns:
+      - name: subscription_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_id
