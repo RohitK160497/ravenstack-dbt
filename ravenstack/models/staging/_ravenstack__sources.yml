@@ -2,6 +2,7 @@ version: 2
 
 sources:
   - name: ravenstack
+    schema: raw
     description: Raw RavenStack CSV exports, read in place from the data folder.
     config:
       meta:

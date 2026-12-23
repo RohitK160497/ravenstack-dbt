@@ -49,11 +49,11 @@ select
     subscriptions.start_date,
     subscriptions.end_date,
     cast(date_trunc('month', subscriptions.start_date) as date) as start_month,
-    date_diff(
-        'day',
-        subscriptions.start_date,
-        coalesce(subscriptions.end_date, date '{{ var("mrr_as_of_date") }}')
-    ) as lifetime_days,
+    {{ dbt.datediff(
+        "subscriptions.start_date",
+        "coalesce(subscriptions.end_date, cast('" ~ var('mrr_as_of_date') ~ "' as date))",
+        "day"
+    ) }} as lifetime_days,
 
     -- flags
     subscriptions.is_trial,

@@ -5,7 +5,7 @@ select
     submitted_at,
     closed_at,
     resolution_time_hours,
-    date_diff('hour', submitted_at, closed_at) as computed_hours
+    {{ dbt.datediff('submitted_at', 'closed_at', 'hour') }} as computed_hours
 from {{ ref('stg_ravenstack__support_tickets') }}
 where closed_at is not null
-  and resolution_time_hours <> date_diff('hour', submitted_at, closed_at)
+  and resolution_time_hours <> {{ dbt.datediff('submitted_at', 'closed_at', 'hour') }}

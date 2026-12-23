@@ -22,7 +22,7 @@ account_mrr as (
         month_start,
         sum(mrr_amount)                            as mrr,
         count(*)                                   as active_subscriptions,
-        count(*) filter (where mrr_amount > 0)     as paid_subscriptions
+        sum(case when mrr_amount > 0 then 1 else 0 end) as paid_subscriptions
     from subscription_months
     group by account_id, month_start
 

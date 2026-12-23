@@ -2,8 +2,9 @@
 -- as of mrr_as_of_date, combined into transparent risk flags.
 -- "Recent" = the last health_window_days days (default 90).
 
-{% set as_of = "date '" ~ var('mrr_as_of_date') ~ "'" %}
-{% set window_start = "(" ~ as_of ~ " - interval " ~ var('health_window_days') ~ " day)" %}
+{% set as_of = "cast('" ~ var('mrr_as_of_date') ~ "' as date)" %}
+{% set as_of_month = "date_trunc('month', " ~ as_of ~ ")" %}
+{% set window_start = dbt.dateadd('day', -1 * var('health_window_days'), as_of) %}
 
 with accounts as (
 
@@ -16,13 +17,14 @@ mrr_trend as (
 
     select
         account_id,
-        max(mrr) filter (
-            where month_start = date_trunc('month', {{ as_of }}) - interval 3 month
-        ) as mrr_3m_ago,
-        count(*) filter (
-            where mrr_movement in ('contraction', 'churn')
-              and month_start > date_trunc('month', {{ as_of }}) - interval 6 month
-        ) as contraction_months_6m
+        max(case
+            when month_start = {{ dbt.dateadd('month', -3, as_of_month) }} then mrr
+        end) as mrr_3m_ago,
+        sum(case
+            when mrr_movement in ('contraction', 'churn')
+             and month_start > {{ dbt.dateadd('month', -6, as_of_month) }} then 1
+            else 0
+        end) as contraction_months_6m
     from {{ ref('fct_mrr_monthly') }}
     group by account_id
 
@@ -33,11 +35,11 @@ usage_recent as (
 
     select
         subscriptions.account_id,
-        count(*)                          as usage_events,
-        sum(usage.usage_count)            as usage_count,
-        sum(usage.error_count)            as error_count,
+        count(*)                           as usage_events,
+        sum(usage.usage_count)             as usage_count,
+        sum(usage.error_count)             as error_count,
         count(distinct usage.feature_name) as distinct_features,
-        max(usage.usage_date)             as last_usage_date
+        max(usage.usage_date)              as last_usage_date
     from {{ ref('stg_ravenstack__feature_usage') }} as usage
     inner join {{ ref('stg_ravenstack__subscriptions') }} as subscriptions
         on subscriptions.subscription_id = usage.subscription_id
@@ -52,10 +54,10 @@ support_recent as (
 
     select
         account_id,
-        count(*)                                   as tickets,
-        count(*) filter (where is_escalated)       as escalations,
-        count(*) filter (where is_low_satisfaction) as low_csat_tickets,
-        avg(satisfaction_score)                    as avg_csat
+        count(*)                                               as tickets,
+        sum(case when is_escalated then 1 else 0 end)          as escalations,
+        sum(case when is_low_satisfaction then 1 else 0 end)   as low_csat_tickets,
+        avg(satisfaction_score)                                as avg_csat
     from {{ ref('fct_support_tickets') }}
     where submitted_date > {{ window_start }}
       and submitted_date <= {{ as_of }}
@@ -68,10 +70,10 @@ churn as (
 
     select
         account_id,
-        count(*)                                              as churn_events_total,
-        count(*) filter (where churn_date > {{ window_start }}) as churn_events_recent,
-        max(churn_date)                                       as last_churn_date,
-        arg_max(reason_code, churn_date)                      as last_churn_reason
+        count(*)                                                       as churn_events_total,
+        sum(case when churn_date > {{ window_start }} then 1 else 0 end) as churn_events_recent,
+        max(churn_date)                                                as last_churn_date,
+        max_by(reason_code, churn_date)                                as last_churn_reason
     from {{ ref('stg_ravenstack__churn_events') }}
     where churn_date <= {{ as_of }}
     group by account_id
@@ -89,9 +91,9 @@ combined as (
 
         -- revenue
         accounts.current_mrr,
-        coalesce(mrr_trend.mrr_3m_ago, 0)                     as mrr_3m_ago,
+        coalesce(mrr_trend.mrr_3m_ago, 0)                        as mrr_3m_ago,
         accounts.current_mrr - coalesce(mrr_trend.mrr_3m_ago, 0) as mrr_change_3m,
-        coalesce(mrr_trend.contraction_months_6m, 0)          as contraction_months_6m,
+        coalesce(mrr_trend.contraction_months_6m, 0)             as contraction_months_6m,
 
         -- usage
         coalesce(usage_recent.usage_events, 0)                as usage_events_recent,
@@ -120,20 +122,28 @@ combined as (
 
 ),
 
+-- the 25th percentile of recent usage across all accounts
+usage_cutoff as (
+
+    select percentile_cont(0.25) within group (order by usage_events_recent) as p25_usage
+    from combined
+
+),
+
 flagged as (
 
     select
-        *,
+        combined.*,
 
         -- risk flags: each one is a simple, explainable rule
-        mrr_change_3m < 0                                     as flag_mrr_declining,
-        usage_events_recent < quantile_cont(usage_events_recent, 0.25) over ()
-                                                              as flag_low_usage,
-        escalations_recent > 0                                as flag_recent_escalation,
-        low_csat_tickets_recent > 0                           as flag_low_csat,
-        churn_events_recent >= 2                              as flag_repeat_churn_events
+        combined.mrr_change_3m < 0                            as flag_mrr_declining,
+        combined.usage_events_recent < usage_cutoff.p25_usage as flag_low_usage,
+        combined.escalations_recent > 0                       as flag_recent_escalation,
+        combined.low_csat_tickets_recent > 0                  as flag_low_csat,
+        combined.churn_events_recent >= 2                     as flag_repeat_churn_events
 
     from combined
+    cross join usage_cutoff
 
 ),
 
@@ -141,11 +151,11 @@ scored as (
 
     select
         *,
-        flag_mrr_declining::int
-          + flag_low_usage::int
-          + flag_recent_escalation::int
-          + flag_low_csat::int
-          + flag_repeat_churn_events::int as risk_flag_count
+        case when flag_mrr_declining       then 1 else 0 end
+      + case when flag_low_usage           then 1 else 0 end
+      + case when flag_recent_escalation   then 1 else 0 end
+      + case when flag_low_csat            then 1 else 0 end
+      + case when flag_repeat_churn_events then 1 else 0 end as risk_flag_count
     from flagged
 
 )

@@ -21,7 +21,7 @@ renamed as (
         -- measures
         cast(resolution_time_hours as decimal(10, 2)) as resolution_time_hours,
         cast(first_response_time_minutes as integer)   as first_response_time_minutes,
-        cast(satisfaction_score as integer)            as satisfaction_score,
+        cast(cast(satisfaction_score as decimal(4, 1)) as integer) as satisfaction_score,
 
         -- flags
         {{ to_boolean('escalation_flag') }} as is_escalated

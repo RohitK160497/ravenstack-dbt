@@ -2,9 +2,18 @@
 -- Rule (month-end snapshot): a subscription counts in a month if it started
 -- on or before the last day of that month and had not ended by then.
 
+{% set as_of = "cast('" ~ var('mrr_as_of_date') ~ "' as date)" %}
+
 with subscriptions as (
 
     select * from {{ ref('stg_ravenstack__subscriptions') }}
+
+),
+
+months as (
+
+    select distinct month_start, month_end
+    from {{ ref('dim_date') }}
 
 ),
 
@@ -12,34 +21,32 @@ with subscriptions as (
 month_series as (
 
     select
-        subscription_id,
-        account_id,
-        plan_tier,
-        billing_frequency,
-        mrr_amount,
-        start_date,
-        end_date,
-        unnest(generate_series(
-            date_trunc('month', start_date),
-            date_trunc('month', least(
-                coalesce(end_date, date '{{ var("mrr_as_of_date") }}'),
-                date '{{ var("mrr_as_of_date") }}'
-            )),
-            interval 1 month
-        ))::date as month_start
+        subscriptions.subscription_id,
+        subscriptions.account_id,
+        subscriptions.plan_tier,
+        subscriptions.billing_frequency,
+        subscriptions.mrr_amount,
+        subscriptions.start_date,
+        subscriptions.end_date,
+        months.month_start,
+        months.month_end
     from subscriptions
+    inner join months
+        on  months.month_start >= date_trunc('month', subscriptions.start_date)
+        and months.month_start <= date_trunc('month', least(
+                coalesce(subscriptions.end_date, {{ as_of }}),
+                {{ as_of }}
+            ))
 
 ),
 
 -- keep only months where the subscription was active on the last day
 active_at_month_end as (
 
-    select
-        *,
-        last_day(month_start) as month_end
+    select *
     from month_series
-    where start_date <= last_day(month_start)
-      and (end_date is null or end_date > last_day(month_start))
+    where start_date <= month_end
+      and (end_date is null or end_date > month_end)
 
 )
 

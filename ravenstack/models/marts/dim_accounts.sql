@@ -1,6 +1,8 @@
 -- One row per account: descriptive attributes plus subscription and
 -- revenue lifecycle facts as of mrr_as_of_date.
 
+{% set as_of_month = "date_trunc('month', cast('" ~ var('mrr_as_of_date') ~ "' as date))" %}
+
 with accounts as (
 
     select * from {{ ref('stg_ravenstack__accounts') }}
@@ -11,11 +13,11 @@ subscriptions as (
 
     select
         account_id,
-        count(*)                                     as total_subscriptions,
-        count(*) filter (where end_date is null)     as active_subscriptions,
-        count(*) filter (where end_date is not null) as ended_subscriptions,
-        count(*) filter (where is_trial)             as trial_subscriptions,
-        min(start_date)                              as first_subscription_date
+        count(*)                                              as total_subscriptions,
+        sum(case when end_date is null then 1 else 0 end)     as active_subscriptions,
+        sum(case when end_date is not null then 1 else 0 end) as ended_subscriptions,
+        sum(case when is_trial then 1 else 0 end)             as trial_subscriptions,
+        min(start_date)                                       as first_subscription_date
     from {{ ref('stg_ravenstack__subscriptions') }}
     group by account_id
 
@@ -25,13 +27,11 @@ mrr_history as (
 
     select
         account_id,
-        min(month_start) filter (where mrr_movement = 'new')  as first_paid_month,
-        count(*) filter (where mrr > 0)                       as paying_months,
-        max(mrr)                                              as peak_mrr,
-        bool_or(mrr_movement = 'trial')                       as started_with_trial,
-        max(mrr) filter (
-            where month_start = date_trunc('month', date '{{ var("mrr_as_of_date") }}')
-        )                                                     as current_mrr
+        min(case when mrr_movement = 'new' then month_start end)     as first_paid_month,
+        sum(case when mrr > 0 then 1 else 0 end)                     as paying_months,
+        max(mrr)                                                     as peak_mrr,
+        max(case when mrr_movement = 'trial' then 1 else 0 end) = 1  as started_with_trial,
+        max(case when month_start = {{ as_of_month }} then mrr end)  as current_mrr
     from {{ ref('fct_mrr_monthly') }}
     group by account_id
 

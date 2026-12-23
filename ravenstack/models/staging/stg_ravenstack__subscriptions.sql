@@ -12,8 +12,8 @@ renamed as (
         account_id,
 
         -- dates: this file uses M/D/YYYY, so parse it explicitly
-        strptime(start_date, '%m/%d/%Y')::date as start_date,
-        strptime(end_date, '%m/%d/%Y')::date   as end_date,
+        {{ parse_mdy_date('start_date') }} as start_date,
+        {{ parse_mdy_date('end_date') }}   as end_date,
 
         -- attributes
         plan_tier,
