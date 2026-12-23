@@ -11,3 +11,7 @@ logs/
 ravenstack/dbt_packages/
 # dbt anonymous usage ID (machine-specific)
 .user.yml
+# Secrets: never commit
+*.p8
+*.pem
+.env

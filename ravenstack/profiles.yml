@@ -5,3 +5,14 @@ ravenstack:
       type: duckdb
       path: ravenstack.duckdb
       threads: 4
+
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: DBT_SVC
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: TRANSFORMER
+      warehouse: TRANSFORMING_WH
+      database: RAVENSTACK
+      schema: ANALYTICS
+      threads: 4
