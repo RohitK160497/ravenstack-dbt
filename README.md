@@ -2,16 +2,16 @@
 
 An end-to-end analytics engineering project on a synthetic B2B SaaS dataset (RavenStack): raw CSVs are modelled with **dbt** into tested staging, intermediate and mart layers that answer revenue, retention and account-health questions.
 
-**Status:** Week 1 complete (dbt + DuckDB pipeline, 12 models, 91 tests). Weeks 2–4 are in progress (see [Roadmap](#roadmap)).
+**Status:** Weeks 1–2 complete. The same dbt project (12 models, 91 tests) builds on **DuckDB** locally and on **Snowflake**, with identical results. Weeks 3–4 are in progress (see [Roadmap](#roadmap)).
 
 ## Stack
 
 | Tool | Use |
 |---|---|
-| dbt Core 1.12 + dbt-duckdb | transformations, tests, documentation, lineage |
-| DuckDB | local analytical database (reads the CSVs in place) |
+| dbt Core 1.12 (dbt-duckdb, dbt-snowflake) | transformations, tests, documentation, lineage |
+| DuckDB | local development target (reads the CSVs in place) |
+| Snowflake | cloud warehouse target (same models, same tests) |
 | dbt_utils | surrogate keys, date spine, extra generic tests |
-| Snowflake (Week 2) | same project on a cloud warehouse |
 | Tableau Public (Week 4) | dashboard |
 
 ## Architecture
@@ -25,11 +25,38 @@ An end-to-end analytics engineering project on a synthetic B2B SaaS dataset (Rav
 | Intermediate | view | `int_subscriptions_monthly` | one row per subscription per month active at month end |
 | Marts | table | `dim_date`, `dim_accounts`, `fct_mrr_monthly`, `fct_subscriptions`, `fct_support_tickets`, `mart_account_health` | analysis- and dashboard-ready tables |
 
+## Runs on DuckDB and Snowflake
+
+One dbt project, two targets in `profiles.yml`: `dev` (DuckDB, the default) and `snowflake`.
+
+| | DuckDB (`dbt build`) | Snowflake (`dbt build --target snowflake`) |
+|---|---|---|
+| Raw data | CSVs read in place (`external_location`) | `RAVENSTACK.RAW`, loaded by `scripts/load_raw_to_snowflake.py` (stage + `COPY INTO`, all columns as text) |
+| Output | local `ravenstack.duckdb` | `RAVENSTACK.ANALYTICS` |
+| Result | 12 models, 91 tests pass | 12 models, 91 tests pass |
+
+**Cross-database SQL.** Most differences are handled with portable SQL (`sum(case ...)` instead of `filter`, a range join to `dim_date` instead of `generate_series`, `percentile_cont`, `max_by`) and dbt's built-in `dbt.dateadd` / `dbt.datediff`. The two real syntax differences use `adapter.dispatch` macros in `macros/cross_database.sql`: `parse_mdy_date` (`strptime` vs `to_date`) and `iso_day_of_week` (`isodow` vs `dayofweekiso`).
+
+**Reconciliation across platforms** (as of 2024-12-31):
+
+| Check | DuckDB | Snowflake |
+|---|---|---|
+| December 2024 MRR | $10,159,608 | $10,159,608 |
+| `fct_mrr_monthly` rows | 5,257 | 5,257 |
+| MRR movements (new / expansion / contraction / churn / reactivation) | 2,520,665 / 8,171,641 / −524,123 / −18,507 / 9,932 | identical |
+| At-risk accounts / at-risk MRR | 41 / $540,676 | 41 / $540,676 |
+
+**Snowflake security and cost setup**
+
+- dbt connects as a dedicated `TYPE = SERVICE` user with **key-pair authentication**; no password exists. The private key stays on the developer machine; `profiles.yml` only reads its path and the account from environment variables.
+- **Least-privilege roles:** `LOADER` can create and load tables in `RAW`; `TRANSFORMER` can read `RAW` and build in `ANALYTICS`. dbt cannot modify raw data.
+- **Cost guardrails:** an X-Small warehouse with 60-second auto-suspend, capped by a resource monitor that suspends it after 30 credits.
+
 ## Data issues found and how they are handled
 
 | # | Issue | Evidence | Handling |
 |---|---|---|---|
-| 1 | Mixed date formats | `subscriptions` uses M/D/YYYY; the other files use ISO dates | parsed explicitly with `strptime`; strict parsing fails the build on any unexpected format |
+| 1 | Mixed date formats | `subscriptions` uses M/D/YYYY; the other files use ISO dates | parsed explicitly by the `parse_mdy_date` macro (`strptime` on DuckDB, `to_date` on Snowflake); strict parsing fails the build on any unexpected format |
 | 2 | Mixed boolean casing | `TRUE/FALSE` and `True/False` in every file | `to_boolean` macro; unknown values become NULL and fail `not_null` tests |
 | 3 | 21 duplicate `usage_id`s | each shared ID belongs to two different events (different subscriptions and dates); random 6-hex IDs predict ~19 collisions in 25,000 rows | all 25,000 rows kept; surrogate key `usage_key` added; source test warns at 1–21 duplicates and fails above 21 |
 | 4 | Unreliable account `churn_flag` | flags 110 accounts, but `churn_events` covers 352; flagged and unflagged accounts have churn events at almost the same rate (68% vs 71%); all 500 accounts still hold an active subscription | renamed `is_crm_churned`, documented, never used in metrics |
@@ -72,8 +99,10 @@ RavenStack is a synthetic dataset, so some patterns (for example the independenc
 
 Requires Python 3.10–3.12 and Git.
 
+**Locally on DuckDB** (no accounts or credentials needed):
+
 ```powershell
-git clone <this-repo-url>
+git clone https://github.com/RohitK160497/ravenstack-dbt.git
 cd ravenstack-dbt
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -85,10 +114,16 @@ dbt docs generate
 dbt docs serve --port 8080
 ```
 
-`profiles.yml` is inside the project and points to a local DuckDB file, so no credentials are needed.
+**On Snowflake** (optional):
+
+1. Generate a key pair: `python scripts/generate_snowflake_keypair.py` (writes to `~/.snowflake/`, outside the repo).
+2. In Snowflake, create the warehouse, database, schemas, `LOADER` / `TRANSFORMER` roles and a `TYPE = SERVICE` user with the public key.
+3. Set `SNOWFLAKE_ACCOUNT` and `SNOWFLAKE_PRIVATE_KEY_PATH` as environment variables.
+4. Load the raw data: `python scripts/load_raw_to_snowflake.py`
+5. Build: `dbt build --target snowflake`
 
 ## Roadmap
 
-- **Week 2:** run the same project on the Snowflake free trial; dbt Fundamentals course.
+- ~~**Week 2:** run the same project on Snowflake~~ ✅ done; dbt Fundamentals course in progress.
 - **Week 3:** MRR and revenue at risk, cohort retention, churn-risk scoring vs the rule-based health flags, a simulated A/B test, and a business recommendations report.
 - **Week 4:** Tableau Public dashboard and final README.
