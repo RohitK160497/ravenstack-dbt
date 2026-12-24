@@ -18,3 +18,7 @@ ravenstack/dbt_packages/
 
 # Jupyter autosave folders
 .ipynb_checkpoints/
+
+# Python cache files
+__pycache__/
+*.pyc
