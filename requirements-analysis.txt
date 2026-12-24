@@ -1,0 +1,7 @@
+-r requirements.txt
+jupyterlab
+pandas
+matplotlib
+scipy
+statsmodels
+scikit-learn

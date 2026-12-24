@@ -15,3 +15,6 @@ ravenstack/dbt_packages/
 *.p8
 *.pem
 .env
+
+# Jupyter autosave folders
+.ipynb_checkpoints/
