@@ -2,7 +2,9 @@
 
 An end-to-end analytics engineering project on a synthetic B2B SaaS dataset (RavenStack): raw CSVs are modelled with **dbt** into tested staging, intermediate and mart layers that answer revenue, retention and account-health questions.
 
-**Status:** Weeks 1–2 complete. The same dbt project (12 models, 91 tests) builds on **DuckDB** locally and on **Snowflake**, with identical results. Weeks 3–4 are in progress (see [Roadmap](#roadmap)).
+**Status:** Weeks 1–3 complete. The same dbt project (12 models, 91 tests) builds on **DuckDB** locally and on **Snowflake**, with identical results, and four analysis notebooks turn the marts into business recommendations.
+
+📄 **[Read the findings and recommendations report →](REPORT.md)**
 
 ## Stack
 
@@ -84,6 +86,17 @@ One dbt project, two targets in `profiles.yml`: `dev` (DuckDB, the default) and 
 - the MRR bridge balances every month (opening + movements = closing);
 - the sum of `dim_accounts.current_mrr` equals the fact table.
 
+## Analysis (Week 3)
+
+| Notebook | Question |
+|---|---|
+| [`01_revenue_at_risk`](analysis/01_revenue_at_risk.ipynb) | Is growth healthy, and where is revenue at risk? (MRR bridge, gross/net MRR churn, quick ratio) |
+| [`02_cohort_retention`](analysis/02_cohort_retention.ipynb) | Do customers keep and grow their revenue? (logo, gross and net revenue retention by cohort) |
+| [`03_churn_risk_model`](analysis/03_churn_risk_model.ipynb) | What predicts contraction, and does the health score work? (time-based logistic regression vs rules) |
+| [`04_ab_test_simulation`](analysis/04_ab_test_simulation.ipynb) | Can priority support SLAs be A/B tested? (power analysis and simulation) |
+
+The full write-up is in **[REPORT.md](REPORT.md)**. Notebooks read the marts through a read-only helper (`analysis/db.py`); install their dependencies with `pip install -r requirements-analysis.txt`.
+
 ## Early findings (Week 1)
 
 - **MRR is $10.16M in December 2024** ($121.9M ARR), built from zero in January 2023: +$8.17M expansion, +$2.52M new, +$9.9K reactivation, −$524K contraction, −$18.5K churn.
@@ -125,5 +138,5 @@ dbt docs serve --port 8080
 ## Roadmap
 
 - ~~**Week 2:** run the same project on Snowflake~~ ✅ done; dbt Fundamentals course in progress.
-- **Week 3:** MRR and revenue at risk, cohort retention, churn-risk scoring vs the rule-based health flags, a simulated A/B test, and a business recommendations report.
+- ~~**Week 3:** revenue at risk, cohort retention, churn-risk model, simulated A/B test, recommendations report~~ ✅ done.
 - **Week 4:** Tableau Public dashboard and final README.
