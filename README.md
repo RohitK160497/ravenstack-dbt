@@ -159,8 +159,8 @@ dbt docs serve --port 8080
 
 ## Roadmap
 
-- ~~**Week 2:** run the same project on Snowflake~~ ✅ done; dbt Fundamentals course in progress.
+- ~~**Week 2:** run the same project on Snowflake~~ ✅ done; dbt Fundamentals course completed (see below).
 - ~~**Week 3:** revenue at risk, cohort retention, churn-risk model, simulated A/B test, recommendations report~~ ✅ done.
 - ~~**Week 4:** Tableau Public dashboard and final README~~ ✅ done.
 - ~~**CI:** GitHub Actions runs `dbt deps` + `dbt build` (DuckDB, all 103 nodes) on every push and pull request~~ ✅ done ([workflow](.github/workflows/dbt-build.yml)).
-- **Next:** finish the dbt Fundamentals course.
+- ~~**Learning:** dbt Fundamentals course (dbt Labs)~~ ✅ completed.
