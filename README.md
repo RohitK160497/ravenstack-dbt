@@ -1,8 +1,10 @@
 # RavenStack SaaS Analytics Engineering & Revenue Intelligence Platform
 
+**Live dashboard:** [Tableau Public – RavenStack SaaS Revenue Intelligence](https://public.tableau.com/app/profile/rohit.khilare/vizzes)
+
 An end-to-end analytics engineering project on a synthetic B2B SaaS dataset (RavenStack): raw CSVs are modelled with **dbt** into tested staging, intermediate and mart layers that answer revenue, retention and account-health questions.
 
-**Status:** Weeks 1–3 complete. The same dbt project (12 models, 91 tests) builds on **DuckDB** locally and on **Snowflake**, with identical results, and four analysis notebooks turn the marts into business recommendations.
+**Status:** Weeks 1–4 complete. The same dbt project (12 models, 91 tests) builds on **DuckDB** locally and on **Snowflake**, with identical results; four analysis notebooks turn the marts into business recommendations, and a three-page Tableau Public dashboard presents them.
 
 📄 **[Read the findings and recommendations report →](REPORT.md)**
 
@@ -14,7 +16,7 @@ An end-to-end analytics engineering project on a synthetic B2B SaaS dataset (Rav
 | DuckDB | local development target (reads the CSVs in place) |
 | Snowflake | cloud warehouse target (same models, same tests) |
 | dbt_utils | surrogate keys, date spine, extra generic tests |
-| Tableau Public (Week 4) | dashboard |
+| Tableau Public | three-page dashboard (revenue, retention, risk) |
 
 ## Architecture
 
@@ -97,6 +99,24 @@ One dbt project, two targets in `profiles.yml`: `dev` (DuckDB, the default) and 
 
 The full write-up is in **[REPORT.md](REPORT.md)**. Notebooks read the marts through a read-only helper (`analysis/db.py`); install their dependencies with `pip install -r requirements-analysis.txt`.
 
+## Dashboard (Week 4)
+
+Published on **[Tableau Public](https://public.tableau.com/app/profile/rohit.khilare/vizzes)**. Each chart title states its finding.
+
+**Revenue:** MRR grew to $10.16M, but gross MRR churn rose from 0.43% (Jul 2024) to 1.93% (Dec 2024).
+
+![Revenue dashboard](images/dashboard_revenue.png)
+
+**Retention:** every quarterly cohort keeps 91%+ of its starting MRR; Enterprise is 79% of the $1.18M lost to churned subscriptions.
+
+![Retention dashboard](images/dashboard_retention.png)
+
+**Risk:** 10 of the 15 accounts with the highest model-expected 3-month loss look "healthy" under the rule flags; ticket priority barely changes first-response time (86–91 min).
+
+![Risk dashboard](images/dashboard_risk.png)
+
+The dashboard reads the CSVs in `tableau/`, produced from the marts by `python scripts/export_for_tableau.py`. The packaged workbook is `tableau/ravenstack_dashboard.twbx` (opens in the free Tableau Public desktop app).
+
 ## Early findings (Week 1)
 
 - **MRR is $10.16M in December 2024** ($121.9M ARR), built from zero in January 2023: +$8.17M expansion, +$2.52M new, +$9.9K reactivation, −$524K contraction, −$18.5K churn.
@@ -139,4 +159,5 @@ dbt docs serve --port 8080
 
 - ~~**Week 2:** run the same project on Snowflake~~ ✅ done; dbt Fundamentals course in progress.
 - ~~**Week 3:** revenue at risk, cohort retention, churn-risk model, simulated A/B test, recommendations report~~ ✅ done.
-- **Week 4:** Tableau Public dashboard and final README.
+- ~~**Week 4:** Tableau Public dashboard and final README~~ ✅ done.
+- **Next:** GitHub Actions CI running `dbt build` on every push; finish the dbt Fundamentals course.
