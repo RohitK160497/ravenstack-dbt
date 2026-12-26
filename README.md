@@ -1,5 +1,7 @@
 # RavenStack SaaS Analytics Engineering & Revenue Intelligence Platform
 
+[![dbt build](https://github.com/RohitK160497/ravenstack-dbt/actions/workflows/dbt-build.yml/badge.svg)](https://github.com/RohitK160497/ravenstack-dbt/actions/workflows/dbt-build.yml)
+
 **Live dashboard:** [Tableau Public – RavenStack SaaS Revenue Intelligence](https://public.tableau.com/app/profile/rohit.khilare/vizzes)
 
 An end-to-end analytics engineering project on a synthetic B2B SaaS dataset (RavenStack): raw CSVs are modelled with **dbt** into tested staging, intermediate and mart layers that answer revenue, retention and account-health questions.
@@ -160,4 +162,5 @@ dbt docs serve --port 8080
 - ~~**Week 2:** run the same project on Snowflake~~ ✅ done; dbt Fundamentals course in progress.
 - ~~**Week 3:** revenue at risk, cohort retention, churn-risk model, simulated A/B test, recommendations report~~ ✅ done.
 - ~~**Week 4:** Tableau Public dashboard and final README~~ ✅ done.
-- **Next:** GitHub Actions CI running `dbt build` on every push; finish the dbt Fundamentals course.
+- ~~**CI:** GitHub Actions runs `dbt deps` + `dbt build` (DuckDB, all 103 nodes) on every push and pull request~~ ✅ done ([workflow](.github/workflows/dbt-build.yml)).
+- **Next:** finish the dbt Fundamentals course.
