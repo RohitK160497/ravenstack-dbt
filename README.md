@@ -2,7 +2,7 @@
 
 [![dbt build](https://github.com/RohitK160497/ravenstack-dbt/actions/workflows/dbt-build.yml/badge.svg)](https://github.com/RohitK160497/ravenstack-dbt/actions/workflows/dbt-build.yml)
 
-**Live dashboard:** [Tableau Public – RavenStack SaaS Revenue Intelligence](https://public.tableau.com/app/profile/rohit.khilare/vizzes)
+**Live dashboard:** [Tableau Public – RavenStack SaaS Revenue Intelligence](https://public.tableau.com/app/profile/rohit.khilare/viz/RavenStackSaaSRevenueIntelligence/Revenue)
 
 An end-to-end analytics engineering project on a synthetic B2B SaaS dataset (RavenStack): raw CSVs are modelled with **dbt** into tested staging, intermediate and mart layers that answer revenue, retention and account-health questions.
 
@@ -103,7 +103,7 @@ The full write-up is in **[REPORT.md](REPORT.md)**. Notebooks read the marts thr
 
 ## Dashboard (Week 4)
 
-Published on **[Tableau Public](https://public.tableau.com/app/profile/rohit.khilare/vizzes)**. Each chart title states its finding.
+Published on **[Tableau Public](https://public.tableau.com/app/profile/rohit.khilare/viz/RavenStackSaaSRevenueIntelligence/Revenue)**. Each chart title states its finding.
 
 **Revenue:** MRR grew to $10.16M, but gross MRR churn rose from 0.43% (Jul 2024) to 1.93% (Dec 2024).
 
