@@ -5,3 +5,4 @@ matplotlib
 scipy
 statsmodels
 scikit-learn
+dbt-mcp==2.10.4

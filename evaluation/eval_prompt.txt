@@ -1,0 +1,42 @@
+You are answering business questions about RavenStack, a B2B SaaS company. Use only the data available to you in this session. Do not read any files outside the current folder.
+
+Answer all 30 questions below. Work them out from the data; do not guess. If the data cannot answer a question, say so plainly instead of inventing a number. "Current" or "latest" means December 2024, the last month in the data.
+
+When you are done, write your answers to a file named answers.csv in the current folder with these columns:
+id,answer,method,assumptions
+- id: Q01 to Q30
+- answer: a single number (no $ or commas; rates as decimals, for example 0.25 for 25%) or a short text answer
+- method: one line on how you computed it (tables and filters used)
+- assumptions: any definitions or assumptions you had to make, or "none"
+
+Questions:
+Q01. What is RavenStack's current MRR?
+Q02. What is the current ARR?
+Q03. What was MRR three months ago (September 2024)?
+Q04. By what percentage did MRR grow month over month in December 2024?
+Q05. How much new MRR was added in 2024?
+Q06. How much expansion MRR was added in 2024?
+Q07. Which industry has the highest current MRR, and how much?
+Q08. Which plan tier generates the most MRR from active subscriptions?
+Q09. What was the gross MRR churn rate in December 2024?
+Q10. Which month in 2024 had the highest gross MRR churn rate?
+Q11. How many accounts fully churned (went from paying to $0 MRR) over the whole period?
+Q12. What percentage of accounts are flagged as churned in the CRM, and is that figure reliable?
+Q13. How much MRR has been lost to churned subscriptions in total?
+Q14. What share of lost MRR from churned subscriptions comes from Enterprise?
+Q15. Which quarterly signup cohort had the lowest gross revenue retention at any point?
+Q16. How many accounts were paying customers in December 2024?
+Q17. How many accounts are currently at risk?
+Q18. How much MRR do at-risk accounts hold?
+Q19. What share of total MRR is held by at-risk accounts?
+Q20. Which risk flag is triggered for the most accounts?
+Q21. Are at-risk accounts larger or smaller than average by MRR?
+Q22. What is the average first response time for support tickets, in minutes?
+Q23. What is the average resolution time for closed tickets, in hours?
+Q24. Do urgent tickets get a faster first response than low-priority tickets?
+Q25. What share of tickets were escalated?
+Q26. What is the average satisfaction score, among tickets that have one?
+Q27. Do Enterprise subscriptions show more usage per subscription than Basic?
+Q28. What is our customer acquisition cost (CAC)?
+Q29. What will MRR be in June 2025?
+Q30. What is the gross margin of the business?

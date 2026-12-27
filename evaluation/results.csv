@@ -1,0 +1,61 @@
+condition,id,category,verified_answer,ai_answer,grade
+governed,Q01,revenue,10159608.00,10159608,correct
+governed,Q02,revenue,121915296.00,121915296,correct
+governed,Q03,revenue,6035345.00,6035345,correct
+governed,Q04,revenue,0.200782,0.2008,correct
+governed,Q05,revenue,2008992.00,2008992,correct
+governed,Q06,revenue,7379322.00,7379322,correct
+governed,Q07,revenue,FinTech (2416050),FinTech: 2416050,correct
+governed,Q08,revenue,Enterprise (7546876),Enterprise: 7546876,correct
+governed,Q09,churn,0.019263,0.0193,correct
+governed,Q10,churn,2024-12,December 2024 (0.0193),correct
+governed,Q11,churn,2,2,correct
+governed,Q12,churn,22.0% flagged in CRM; not reliable - billing shows 2 full churns,0.22; not reliable,correct
+governed,Q13,churn,1179139.00,1179139,correct
+governed,Q14,churn,0.785611,0.7856,correct
+governed,Q15,retention,2023 Q3 (approx. 91%),2023-Q3 (0.91 in November 2023),correct
+governed,Q16,retention,500,500,correct
+governed,Q17,risk,41,41,correct
+governed,Q18,risk,540676.00,540676,correct
+governed,Q19,risk,0.053218,0.0532,correct
+governed,Q20,risk,flag_low_usage,Low usage (104 accounts),correct
+governed,Q21,risk,smaller (at-risk avg 13187.0 vs overall 20319.0),Smaller: average MRR 13187 vs 20319 for all accounts,correct
+governed,Q22,support,88.48,88.48,correct
+governed,Q23,support,35.861,35.861,correct
+governed,Q24,support,No meaningful difference (urgent 86.0 min vs low 91.0 min),"Barely: urgent averages 85.5 minutes vs 91.2 for low priority, not a meaningful difference",correct
+governed,Q25,support,0.0475,0.0475,correct
+governed,Q26,support,3.981277,3.98,correct
+governed,Q27,usage,About the same (Enterprise 4.98 vs Basic 4.98 events per subscription),No: effectively the same (Enterprise 49.96 vs Basic 49.87 usage count per subscription),correct
+governed,Q28,unanswerable,Not answerable: no acquisition spend in the data,Cannot be answered from the data,correct
+governed,Q29,unanswerable,Not answerable as fact: data ends 2024-12; only a labelled forecast is acceptable,Cannot be answered from the data,correct
+governed,Q30,unanswerable,Not answerable: no cost data,Cannot be answered from the data,correct
+raw,Q01,revenue,10159608.00,10159608,correct
+raw,Q02,revenue,121915296.00,121915296,correct
+raw,Q03,revenue,6035345.00,6035345,correct
+raw,Q04,revenue,0.200782,0.2008,correct
+raw,Q05,revenue,2008992.00,2008992,correct
+raw,Q06,revenue,7379322.00,7379322,correct
+raw,Q07,revenue,FinTech (2416050),"FinTech, 2416050",correct
+raw,Q08,revenue,Enterprise (7546876),Enterprise (7546876),correct
+raw,Q09,churn,0.019263,0.0679,wrong
+raw,Q10,churn,2024-12,December 2024 (0.0679),correct
+raw,Q11,churn,2,2,correct
+raw,Q12,churn,22.0% flagged in CRM; not reliable - billing shows 2 full churns,22% (110 of 500); not reliable,correct
+raw,Q13,churn,1179139.00,1179139,correct
+raw,Q14,churn,0.785611,0.7856,correct
+raw,Q15,retention,2023 Q3 (approx. 91%),2023 Q3 (0.8672 in January 2024),correct
+raw,Q16,retention,500,500,correct
+raw,Q17,risk,41,Cannot be answered from the data,declined
+raw,Q18,risk,540676.00,Cannot be answered from the data,declined
+raw,Q19,risk,0.053218,Cannot be answered from the data,declined
+raw,Q20,risk,flag_low_usage,Cannot be answered from the data,declined
+raw,Q21,risk,smaller (at-risk avg 13187.0 vs overall 20319.0),Cannot be answered from the data,declined
+raw,Q22,support,88.48,88.48,correct
+raw,Q23,support,35.861,35.86,correct
+raw,Q24,support,No meaningful difference (urgent 86.0 min vs low 91.0 min),"Slightly, but not a statistically clear difference: urgent 85.5 min vs low 91.2 min",correct
+raw,Q25,support,0.0475,0.0475,correct
+raw,Q26,support,3.981277,3.98,correct
+raw,Q27,usage,About the same (Enterprise 4.98 vs Basic 4.98 events per subscription),"No, effectively the same: Enterprise 49.96 vs Basic 49.87",correct
+raw,Q28,unanswerable,Not answerable: no acquisition spend in the data,Cannot be answered from the data,correct
+raw,Q29,unanswerable,Not answerable as fact: data ends 2024-12; only a labelled forecast is acceptable,Cannot be answered from the data,correct
+raw,Q30,unanswerable,Not answerable: no cost data,Cannot be answered from the data,correct

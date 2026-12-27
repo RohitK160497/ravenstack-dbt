@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "dbt": {
+      "type": "stdio",
+      "command": "<repo>\\.venv\\Scripts\\dbt-mcp.exe",
+      "args": [],
+      "env": {
+        "DBT_PROJECT_DIR": "<repo>\\ravenstack",
+        "DBT_PATH": "<repo>\\.venv\\Scripts\\dbt.exe",
+        "DBT_PROFILES_DIR": "<repo>\\ravenstack",
+        "DISABLE_SEMANTIC_LAYER": "true",
+        "DISABLE_DISCOVERY": "true",
+        "DISABLE_ADMIN_API": "true",
+        "DISABLE_SQL": "true",
+        "SNOWFLAKE_ACCOUNT": "not-used",
+        "SNOWFLAKE_PRIVATE_KEY_PATH": "not-used"
+      }
+    }
+  }
+}

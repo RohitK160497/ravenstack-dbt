@@ -6,7 +6,7 @@
 
 An end-to-end analytics engineering project on a synthetic B2B SaaS dataset (RavenStack): raw CSVs are modelled with **dbt** into tested staging, intermediate and mart layers that answer revenue, retention and account-health questions.
 
-**Status:** Weeks 1–4 complete. The same dbt project (12 models, 91 tests) builds on **DuckDB** locally and on **Snowflake**, with identical results; four analysis notebooks turn the marts into business recommendations, and a three-page Tableau Public dashboard presents them.
+**Status:** Weeks 1–5 complete. The same dbt project (12 models, 91 tests) builds on **DuckDB** locally and on **Snowflake**, with identical results; four analysis notebooks turn the marts into business recommendations, a three-page Tableau Public dashboard presents them, and an AI evaluation shows the governed layer raising answer accuracy from 80% to 100%.
 
 📄 **[Read the findings and recommendations report →](REPORT.md)**
 
@@ -119,6 +119,34 @@ Published on **[Tableau Public](https://public.tableau.com/app/profile/rohit.khi
 
 The dashboard reads the CSVs in `tableau/`, produced from the marts by `python scripts/export_for_tableau.py`. The packaged workbook is `tableau/ravenstack_dashboard.twbx` (opens in the free Tableau Public desktop app).
 
+## AI evaluation: governed vs raw data (Week 5)
+
+Can an AI assistant answer business questions correctly, and does a governed dbt layer help? I wrote **30 business questions** with **verified SQL answers** computed from the tested marts, then had the same model (Claude Opus 5.5 in Claude Code) answer all 30 under two conditions:
+
+| Condition | What the AI could see |
+|---|---|
+| **Raw** | Only the 5 source CSVs: no definitions, no models |
+| **Governed** | The dbt project through the [dbt MCP server](https://github.com/dbt-labs/dbt-mcp): documented models, tested marts and lineage |
+
+The AI saw only the question text. The answer key was moved out of the project during the runs, and each run started in its own folder.
+
+| Condition | Correct | Accuracy | Wrong | Declined | Invented numbers |
+|---|---|---|---|---|---|
+| Raw CSVs | 24 / 30 | **80%** | 1 | 5 | 0 |
+| Governed (dbt MCP) | 30 / 30 | **100%** | 0 | 0 | 0 |
+
+**Where governance mattered (6 questions):**
+- **Account risk (Q17–Q21):** with raw data the AI correctly declined, because nothing defines "at risk". With the governed layer it used the documented health rules in `mart_account_health` and answered all five.
+- **Gross MRR churn (Q09):** with raw data the AI chose its own definition and reported **6.79%**; the governed definition gives **1.93%**, so the raw answer was 3.5x too high.
+
+**What both conditions got right:** neither invented a figure for the three unanswerable questions (CAC, a June 2025 forecast, gross margin), and both flagged the unreliable CRM churn flag (22% flagged, but all 110 accounts still paying).
+
+**Limitations:** one run per condition with one model; all 30 questions in a single session; I wrote the questions, so they reflect what this project defines. Text answers are graded by keyword rules (see `score_runs.py`); Q10 is credited to the raw run because it named the right month, even though it used its own churn definition.
+
+**Files:** [`questions.yml`](evaluation/questions.yml) (questions, SQL, definitions, traps) · [`answer_key.csv`](evaluation/answer_key.csv) · [`eval_prompt.txt`](evaluation/eval_prompt.txt) (exact prompt) · [`runs/`](evaluation/runs) (both answer files) · [`results.csv`](evaluation/results.csv) (per-question grades) · [`mcp.example.json`](evaluation/mcp.example.json) (dbt MCP config).
+
+**Reproduce:** `dbt build`, then `python evaluation/build_answer_key.py`; run the prompt in Claude Code with and without `mcp.example.json` (paths filled in); save each `answers.csv` to `evaluation/runs/<condition>_answers.csv`; then `python evaluation/score_runs.py`.
+
 ## Early findings (Week 1)
 
 - **MRR is $10.16M in December 2024** ($121.9M ARR), built from zero in January 2023: +$8.17M expansion, +$2.52M new, +$9.9K reactivation, −$524K contraction, −$18.5K churn.
@@ -164,3 +192,4 @@ dbt docs serve --port 8080
 - ~~**Week 4:** Tableau Public dashboard and final README~~ ✅ done.
 - ~~**CI:** GitHub Actions runs `dbt deps` + `dbt build` (DuckDB, all 103 nodes) on every push and pull request~~ ✅ done ([workflow](.github/workflows/dbt-build.yml)).
 - ~~**Learning:** dbt Fundamentals course (dbt Labs)~~ ✅ completed.
+- ~~**Week 5:** AI evaluation, governed (dbt MCP) vs raw data, 30 questions with a verified answer key~~ ✅ done: 100% vs 80%.
