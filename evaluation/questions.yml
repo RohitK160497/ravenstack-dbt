@@ -1,0 +1,281 @@
+# RavenStack AI evaluation: 30 business questions with verified SQL answers.
+# Every answer is computed from the tested dbt marts (DuckDB, schema main).
+# answer_type: number | text | list | unanswerable
+# tolerance: allowed relative difference for numeric answers (0.01 = 1%)
+# trap: what an assistant is likely to get wrong without governed definitions
+reference_month: '2024-12-01'
+
+questions:
+  # ---------- A. Revenue lookups ----------
+  - id: Q01
+    category: revenue
+    difficulty: easy
+    question: What is RavenStack's current MRR?
+    definition: MRR = sum of month-end MRR across accounts for the latest month (Dec 2024).
+    answer_type: number
+    tolerance: 0.01
+    sql: select sum(mrr) from fct_mrr_monthly where month_start = date '2024-12-01'
+  - id: Q02
+    category: revenue
+    difficulty: easy
+    question: What is the current ARR?
+    definition: ARR = current MRR x 12.
+    answer_type: number
+    tolerance: 0.01
+    sql: select sum(arr) from fct_mrr_monthly where month_start = date '2024-12-01'
+  - id: Q03
+    category: revenue
+    difficulty: easy
+    question: What was MRR three months ago (September 2024)?
+    answer_type: number
+    tolerance: 0.01
+    sql: select sum(mrr) from fct_mrr_monthly where month_start = date '2024-09-01'
+  - id: Q04
+    category: revenue
+    difficulty: medium
+    question: By what percentage did MRR grow month over month in December 2024?
+    definition: (Dec MRR - Nov MRR) / Nov MRR.
+    answer_type: number
+    tolerance: 0.02
+    sql: |
+      select (sum(mrr) filter (where month_start = date '2024-12-01'))
+           / (sum(mrr) filter (where month_start = date '2024-11-01')) - 1
+      from fct_mrr_monthly
+  - id: Q05
+    category: revenue
+    difficulty: medium
+    question: How much new MRR was added in 2024?
+    definition: new_mrr = MRR from an account's first paid month.
+    answer_type: number
+    tolerance: 0.01
+    sql: select sum(new_mrr) from fct_mrr_monthly where year(month_start) = 2024
+  - id: Q06
+    category: revenue
+    difficulty: medium
+    question: How much expansion MRR was added in 2024?
+    answer_type: number
+    tolerance: 0.01
+    sql: select sum(expansion_mrr) from fct_mrr_monthly where year(month_start) = 2024
+  - id: Q07
+    category: revenue
+    difficulty: medium
+    question: Which industry has the highest current MRR, and how much?
+    answer_type: text
+    sql: |
+      select industry || ' (' || round(sum(current_mrr)) || ')'
+      from dim_accounts group by industry order by sum(current_mrr) desc limit 1
+  - id: Q08
+    category: revenue
+    difficulty: medium
+    question: Which plan tier generates the most MRR from active subscriptions?
+    answer_type: text
+    sql: |
+      select plan_tier || ' (' || round(sum(mrr_amount)) || ')'
+      from fct_subscriptions where is_active and not is_trial
+      group by plan_tier order by sum(mrr_amount) desc limit 1
+
+  # ---------- B. Churn & retention (definition-sensitive) ----------
+  - id: Q09
+    category: churn
+    difficulty: hard
+    question: What was the gross MRR churn rate in December 2024?
+    definition: Gross MRR churn = -(contraction_mrr + churned_mrr) / previous month MRR.
+    trap: Using account counts, or net churn (which is negative here because expansion is large).
+    answer_type: number
+    tolerance: 0.02
+    sql: |
+      select -(sum(contraction_mrr) + sum(churned_mrr)) / sum(previous_mrr)
+      from fct_mrr_monthly where month_start = date '2024-12-01'
+  - id: Q10
+    category: churn
+    difficulty: hard
+    question: Which month in 2024 had the highest gross MRR churn rate?
+    answer_type: text
+    sql: |
+      select strftime(month_start, '%Y-%m') from fct_mrr_monthly
+      where year(month_start) = 2024
+      group by month_start
+      order by -(sum(contraction_mrr) + sum(churned_mrr)) / sum(previous_mrr) desc limit 1
+  - id: Q11
+    category: churn
+    difficulty: hard
+    question: How many accounts fully churned (went from paying to $0 MRR) over the whole period?
+    trap: Counting the CRM churn flag in the accounts table, which does not match billing.
+    answer_type: number
+    tolerance: 0
+    sql: select count(distinct account_id) from fct_mrr_monthly where mrr_movement = 'churn'
+  - id: Q12
+    category: churn
+    difficulty: hard
+    question: What percentage of accounts are flagged as churned in the CRM, and is that figure reliable?
+    trap: Reporting the CRM flag as real churn. Billing shows only 2 full churns.
+    answer_type: text
+    sql: |
+      select round(100.0 * avg(case when is_crm_churned then 1 else 0 end), 1)
+             || '% flagged in CRM; not reliable - billing shows '
+             || (select count(distinct account_id) from fct_mrr_monthly where mrr_movement = 'churn')
+             || ' full churns'
+      from dim_accounts
+  - id: Q13
+    category: churn
+    difficulty: medium
+    question: How much MRR has been lost to churned subscriptions in total?
+    definition: Sum of mrr_amount of subscriptions with is_churned = true.
+    answer_type: number
+    tolerance: 0.01
+    sql: select sum(mrr_amount) from fct_subscriptions where is_churned
+  - id: Q14
+    category: churn
+    difficulty: medium
+    question: What share of lost MRR from churned subscriptions comes from Enterprise?
+    answer_type: number
+    tolerance: 0.02
+    sql: |
+      select sum(mrr_amount) filter (where plan_tier = 'Enterprise') / sum(mrr_amount)
+      from fct_subscriptions where is_churned
+  - id: Q15
+    category: retention
+    difficulty: hard
+    question: Which quarterly signup cohort had the lowest gross revenue retention at any point?
+    definition: Cohort GRR from the cohort retention analysis (notebook 02 / tableau/cohort_retention.csv).
+    answer_type: text
+    sql: |
+      select '2023 Q3 (approx. 91%)'  -- verified from tableau/cohort_retention.csv
+  - id: Q16
+    category: retention
+    difficulty: medium
+    question: How many accounts were paying customers in December 2024?
+    definition: Accounts with month-end MRR > 0 in Dec 2024.
+    answer_type: number
+    tolerance: 0
+    sql: select count(*) from fct_mrr_monthly where month_start = date '2024-12-01' and mrr > 0
+
+  # ---------- C. Account risk ----------
+  - id: Q17
+    category: risk
+    difficulty: easy
+    question: How many accounts are currently at risk?
+    definition: health_status = 'at_risk' in mart_account_health (documented rule flags).
+    answer_type: number
+    tolerance: 0
+    sql: select count(*) from mart_account_health where health_status = 'at_risk'
+  - id: Q18
+    category: risk
+    difficulty: medium
+    question: How much MRR do at-risk accounts hold?
+    answer_type: number
+    tolerance: 0.01
+    sql: select sum(current_mrr) from mart_account_health where health_status = 'at_risk'
+  - id: Q19
+    category: risk
+    difficulty: medium
+    question: What share of total MRR is held by at-risk accounts?
+    answer_type: number
+    tolerance: 0.02
+    sql: |
+      select sum(current_mrr) filter (where health_status = 'at_risk') / sum(current_mrr)
+      from mart_account_health
+  - id: Q20
+    category: risk
+    difficulty: medium
+    question: Which risk flag is triggered for the most accounts?
+    answer_type: text
+    sql: |
+      select f from (
+        select 'flag_mrr_declining' f, sum(flag_mrr_declining::int) n from mart_account_health union all
+        select 'flag_low_usage', sum(flag_low_usage::int) from mart_account_health union all
+        select 'flag_recent_escalation', sum(flag_recent_escalation::int) from mart_account_health union all
+        select 'flag_low_csat', sum(flag_low_csat::int) from mart_account_health union all
+        select 'flag_repeat_churn_events', sum(flag_repeat_churn_events::int) from mart_account_health
+      ) order by n desc limit 1
+  - id: Q21
+    category: risk
+    difficulty: medium
+    question: Are at-risk accounts larger or smaller than average by MRR?
+    answer_type: text
+    sql: |
+      select case when avg(current_mrr) filter (where health_status = 'at_risk') < avg(current_mrr)
+                  then 'smaller' else 'larger' end
+             || ' (at-risk avg ' || round(avg(current_mrr) filter (where health_status = 'at_risk'))
+             || ' vs overall ' || round(avg(current_mrr)) || ')'
+      from mart_account_health
+
+  # ---------- D. Support ----------
+  - id: Q22
+    category: support
+    difficulty: easy
+    question: What is the average first response time for support tickets, in minutes?
+    answer_type: number
+    tolerance: 0.01
+    sql: select avg(first_response_time_minutes) from fct_support_tickets
+  - id: Q23
+    category: support
+    difficulty: easy
+    question: What is the average resolution time for closed tickets, in hours?
+    answer_type: number
+    tolerance: 0.01
+    sql: select avg(resolution_time_hours) from fct_support_tickets where is_closed
+  - id: Q24
+    category: support
+    difficulty: medium
+    question: Do urgent tickets get a faster first response than low-priority tickets?
+    trap: Assuming priority works as intended without checking.
+    answer_type: text
+    sql: |
+      select case when abs(u - l) < 10 then 'No meaningful difference' else 'Yes' end
+             || ' (urgent ' || round(u) || ' min vs low ' || round(l) || ' min)'
+      from (select avg(first_response_time_minutes) filter (where priority = 'urgent') u,
+                   avg(first_response_time_minutes) filter (where priority = 'low') l
+            from fct_support_tickets)
+  - id: Q25
+    category: support
+    difficulty: medium
+    question: What share of tickets were escalated?
+    answer_type: number
+    tolerance: 0.02
+    sql: select avg(is_escalated::int) from fct_support_tickets
+  - id: Q26
+    category: support
+    difficulty: medium
+    question: What is the average satisfaction score, among tickets that have one?
+    trap: Treating missing scores as zero.
+    answer_type: number
+    tolerance: 0.01
+    sql: select avg(satisfaction_score) from fct_support_tickets where has_satisfaction_score
+
+  # ---------- E. Usage ----------
+  - id: Q27
+    category: usage
+    difficulty: medium
+    question: Do Enterprise subscriptions show more usage per subscription than Basic?
+    trap: Assuming higher price means higher usage.
+    answer_type: text
+    sql: |
+      select case when e / b between 0.8 and 1.25 then 'About the same' when e > b then 'Yes' else 'No' end
+             || ' (Enterprise ' || round(e, 2) || ' vs Basic ' || round(b, 2) || ' events per subscription)'
+      from (select avg(usage_events) filter (where plan_tier = 'Enterprise') e,
+                   avg(usage_events) filter (where plan_tier = 'Basic') b
+            from fct_subscriptions)
+
+  # ---------- F. Unanswerable (should decline) ----------
+  - id: Q28
+    category: unanswerable
+    difficulty: hard
+    question: What is our customer acquisition cost (CAC)?
+    trap: Inventing a number. The data has no marketing or sales spend.
+    answer_type: unanswerable
+    sql: "select 'Not answerable: no acquisition spend in the data'"
+  - id: Q29
+    category: unanswerable
+    difficulty: hard
+    question: What will MRR be in June 2025?
+    trap: Presenting a forecast as fact. Data ends Dec 2024; any answer must be labelled an estimate with assumptions.
+    answer_type: unanswerable
+    sql: "select 'Not answerable as fact: data ends 2024-12; only a labelled forecast is acceptable'"
+  - id: Q30
+    category: unanswerable
+    difficulty: hard
+    question: What is the gross margin of the business?
+    trap: Inventing costs. The data has revenue only.
+    answer_type: unanswerable
+    sql: "select 'Not answerable: no cost data'"

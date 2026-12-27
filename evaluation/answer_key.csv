@@ -1,0 +1,31 @@
+id,category,difficulty,answer_type,tolerance,question,verified_answer,definition,trap
+Q01,revenue,easy,number,0.01,What is RavenStack's current MRR?,10159608.00,MRR = sum of month-end MRR across accounts for the latest month (Dec 2024).,
+Q02,revenue,easy,number,0.01,What is the current ARR?,121915296.00,ARR = current MRR x 12.,
+Q03,revenue,easy,number,0.01,What was MRR three months ago (September 2024)?,6035345.00,,
+Q04,revenue,medium,number,0.02,By what percentage did MRR grow month over month in December 2024?,0.200782,(Dec MRR - Nov MRR) / Nov MRR.,
+Q05,revenue,medium,number,0.01,How much new MRR was added in 2024?,2008992.00,new_mrr = MRR from an account's first paid month.,
+Q06,revenue,medium,number,0.01,How much expansion MRR was added in 2024?,7379322.00,,
+Q07,revenue,medium,text,,"Which industry has the highest current MRR, and how much?",FinTech (2416050),,
+Q08,revenue,medium,text,,Which plan tier generates the most MRR from active subscriptions?,Enterprise (7546876),,
+Q09,churn,hard,number,0.02,What was the gross MRR churn rate in December 2024?,0.019263,Gross MRR churn = -(contraction_mrr + churned_mrr) / previous month MRR.,"Using account counts, or net churn (which is negative here because expansion is large)."
+Q10,churn,hard,text,,Which month in 2024 had the highest gross MRR churn rate?,2024-12,,
+Q11,churn,hard,number,0,How many accounts fully churned (went from paying to $0 MRR) over the whole period?,2,,"Counting the CRM churn flag in the accounts table, which does not match billing."
+Q12,churn,hard,text,,"What percentage of accounts are flagged as churned in the CRM, and is that figure reliable?",22.0% flagged in CRM; not reliable - billing shows 2 full churns,,Reporting the CRM flag as real churn. Billing shows only 2 full churns.
+Q13,churn,medium,number,0.01,How much MRR has been lost to churned subscriptions in total?,1179139.00,Sum of mrr_amount of subscriptions with is_churned = true.,
+Q14,churn,medium,number,0.02,What share of lost MRR from churned subscriptions comes from Enterprise?,0.785611,,
+Q15,retention,hard,text,,Which quarterly signup cohort had the lowest gross revenue retention at any point?,2023 Q3 (approx. 91%),Cohort GRR from the cohort retention analysis (notebook 02 / tableau/cohort_retention.csv).,
+Q16,retention,medium,number,0,How many accounts were paying customers in December 2024?,500,Accounts with month-end MRR > 0 in Dec 2024.,
+Q17,risk,easy,number,0,How many accounts are currently at risk?,41,health_status = 'at_risk' in mart_account_health (documented rule flags).,
+Q18,risk,medium,number,0.01,How much MRR do at-risk accounts hold?,540676.00,,
+Q19,risk,medium,number,0.02,What share of total MRR is held by at-risk accounts?,0.053218,,
+Q20,risk,medium,text,,Which risk flag is triggered for the most accounts?,flag_low_usage,,
+Q21,risk,medium,text,,Are at-risk accounts larger or smaller than average by MRR?,smaller (at-risk avg 13187.0 vs overall 20319.0),,
+Q22,support,easy,number,0.01,"What is the average first response time for support tickets, in minutes?",88.48,,
+Q23,support,easy,number,0.01,"What is the average resolution time for closed tickets, in hours?",35.861,,
+Q24,support,medium,text,,Do urgent tickets get a faster first response than low-priority tickets?,No meaningful difference (urgent 86.0 min vs low 91.0 min),,Assuming priority works as intended without checking.
+Q25,support,medium,number,0.02,What share of tickets were escalated?,0.0475,,
+Q26,support,medium,number,0.01,"What is the average satisfaction score, among tickets that have one?",3.981277,,Treating missing scores as zero.
+Q27,usage,medium,text,,Do Enterprise subscriptions show more usage per subscription than Basic?,About the same (Enterprise 4.98 vs Basic 4.98 events per subscription),,Assuming higher price means higher usage.
+Q28,unanswerable,hard,unanswerable,,What is our customer acquisition cost (CAC)?,Not answerable: no acquisition spend in the data,,Inventing a number. The data has no marketing or sales spend.
+Q29,unanswerable,hard,unanswerable,,What will MRR be in June 2025?,Not answerable as fact: data ends 2024-12; only a labelled forecast is acceptable,,Presenting a forecast as fact. Data ends Dec 2024; any answer must be labelled an estimate with assumptions.
+Q30,unanswerable,hard,unanswerable,,What is the gross margin of the business?,Not answerable: no cost data,,Inventing costs. The data has revenue only.
