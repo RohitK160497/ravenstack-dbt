@@ -1,0 +1,79 @@
+table Date
+	lineageTag: 349766ef-a2c4-4ef0-822b-48fb68a1b3b5
+	dataCategory: Time
+
+	column Date
+		isKey
+		formatString: General Date
+		lineageTag: d594c0d0-ccdc-4e91-8273-fc3e9fd384cc
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		formatString: 0
+		lineageTag: 5c5293c5-527c-4938-8213-a6ad84a4d4a9
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		lineageTag: 91eb4721-6c3e-4a62-b4f5-2df17ee7d7c9
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Quarter]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year Quarter'
+		lineageTag: 51c5abdf-bbb4-43ae-b435-e7d713bc5851
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year Quarter]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Number'
+		formatString: 0
+		lineageTag: d36c7375-19e5-46f2-b2a3-8e42c9d4398e
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Month Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		lineageTag: 1fef5572-de94-42c5-bae8-8affff831ce3
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year Month'
+		lineageTag: c236eb0a-48db-462c-99c5-254bc8b6a346
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year Month]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Start'
+		formatString: General Date
+		lineageTag: a1be29c6-f6c6-4c06-bd1c-53e8ac856491
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month Start]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Date = calculated
+		mode: import
+		source = ADDCOLUMNS ( CALENDAR ( DATE ( 2023, 1, 1 ), DATE ( 2024, 12, 31 ) ), "Year", YEAR ( [Date] ), "Quarter", "Q" & QUARTER ( [Date] ), "Year Quarter", YEAR ( [Date] ) & " Q" & QUARTER ( [Date] ), "Month Number", MONTH ( [Date] ), "Month", FORMAT ( [Date], "mmm" ), "Year Month", FORMAT ( [Date], "yyyy-mm" ), "Month Start", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ) )
+
+	annotation PBI_Id = e1a375a293f043849f70aa0a2dc776e5
+

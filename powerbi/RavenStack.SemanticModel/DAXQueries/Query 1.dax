@@ -1,0 +1,24 @@
+// Governed measures vs evaluation/answer_key.csv
+EVALUATE
+UNION (
+    ROW ( "Check", "Q01 Month-End MRR (10159608)", "Value", FORMAT ( [Month-End MRR], "0.000000" ) ),
+    ROW ( "Check", "Q02 Month-End ARR (121915296)", "Value", FORMAT ( [Month-End ARR], "0.000000" ) ),
+    ROW ( "Check", "Q03 MRR Sep 2024 (6035345)", "Value", FORMAT ( CALCULATE ( [Month-End MRR], 'Date'[Year Month] = "2024-09" ), "0.000000" ) ),
+    ROW ( "Check", "Q04 MoM growth Dec (0.200782)", "Value", FORMAT ( [MoM MRR Growth %], "0.000000" ) ),
+    ROW ( "Check", "Q05 New MRR 2024 (2008992)", "Value", FORMAT ( CALCULATE ( [New MRR], 'Date'[Year] = 2024 ), "0.000000" ) ),
+    ROW ( "Check", "Q06 Expansion MRR 2024 (7379322)", "Value", FORMAT ( CALCULATE ( [Expansion MRR], 'Date'[Year] = 2024 ), "0.000000" ) ),
+    ROW ( "Check", "Q09 Gross churn Dec (0.019263)", "Value", FORMAT ( CALCULATE ( [Gross MRR Churn %], 'Date'[Year Month] = "2024-12" ), "0.000000" ) ),
+    ROW ( "Check", "Q11 Fully churned accounts (2)", "Value", FORMAT ( [Fully Churned Accounts], "0.000000" ) ),
+    ROW ( "Check", "Q13 Lost MRR (1179139)", "Value", FORMAT ( [Lost MRR], "0.000000" ) ),
+    ROW ( "Check", "Q14 Enterprise share (0.785611)", "Value", FORMAT ( CALCULATE ( [Lost MRR Share], Subscriptions[plan_tier] = "Enterprise" ), "0.000000" ) ),
+    ROW ( "Check", "Q16 Paying accounts Dec (500)", "Value", FORMAT ( [Paying Accounts], "0.000000" ) ),
+    ROW ( "Check", "Q17 At-risk accounts (41)", "Value", FORMAT ( [At-Risk Accounts], "0.000000" ) ),
+    ROW ( "Check", "Q18 At-risk MRR (540676)", "Value", FORMAT ( [At-Risk MRR], "0.000000" ) ),
+    ROW ( "Check", "Q19 At-risk MRR share (0.053218)", "Value", FORMAT ( [At-Risk MRR %], "0.000000" ) ),
+    ROW ( "Check", "Q22 Avg first response (88.48)", "Value", FORMAT ( [Avg First Response (min)], "0.000000" ) ),
+    ROW ( "Check", "Q23 Avg resolution (35.861)", "Value", FORMAT ( [Avg Resolution (hrs)], "0.000000" ) ),
+    ROW ( "Check", "Q25 Escalation rate (0.0475)", "Value", FORMAT ( [Escalation Rate], "0.000000" ) ),
+    ROW ( "Check", "Q26 Avg CSAT (3.981277)", "Value", FORMAT ( [Avg CSAT], "0.000000" ) ),
+    ROW ( "Check", "Quick ratio Dec (11.42)", "Value", FORMAT ( CALCULATE ( [Quick Ratio], 'Date'[Year Month] = "2024-12" ), "0.000000" ) ),
+    ROW ( "Check", "Expected MRR loss 3M (463703)", "Value", FORMAT ( [Expected MRR Loss 3M], "0.000000" ) )
+)

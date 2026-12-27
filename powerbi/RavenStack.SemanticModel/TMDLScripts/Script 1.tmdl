@@ -1,0 +1,139 @@
+createOrReplace
+
+	ref table 'MRR Monthly'
+
+		/// Month-end MRR for the latest month in the current filter context (December 2024 when unfiltered). Same definition as dbt fct_mrr_monthly.mrr: subscriptions active at month end, trials count as 0.
+		measure 'Month-End MRR' = VAR LastMonth = MAX ( 'MRR Monthly'[month_start] ) RETURN CALCULATE ( SUM ( 'MRR Monthly'[mrr] ), 'MRR Monthly'[month_start] = LastMonth )
+			formatString: \$#,0
+			displayFolder: Revenue
+
+		/// Annual recurring revenue = month-end MRR x 12.
+		measure 'Month-End ARR' = [Month-End MRR] * 12
+			formatString: \$#,0
+			displayFolder: Revenue
+
+		/// MRR for the month before the latest month in context.
+		measure 'MRR Prior Month' = CALCULATE ( [Month-End MRR], DATEADD ( 'Date'[Date], -1, MONTH ) )
+			formatString: \$#,0
+			displayFolder: Revenue
+
+		/// Month-over-month MRR growth = (MRR - prior month MRR) / prior month MRR.
+		measure 'MoM MRR Growth %' = DIVIDE ( [Month-End MRR] - [MRR Prior Month], [MRR Prior Month] )
+			formatString: 0.00%
+			displayFolder: Revenue
+
+		/// MRR from accounts in their first paid month (dbt new_mrr). Excludes reactivations.
+		measure 'New MRR' = SUM ( 'MRR Monthly'[new_mrr] )
+			formatString: \$#,0
+			displayFolder: MRR Movements
+
+		/// Month-over-month MRR increases at already-paying accounts (dbt expansion_mrr).
+		measure 'Expansion MRR' = SUM ( 'MRR Monthly'[expansion_mrr] )
+			formatString: \$#,0
+			displayFolder: MRR Movements
+
+		/// MRR from accounts returning after a month at 0 (dbt reactivation_mrr).
+		measure 'Reactivation MRR' = SUM ( 'MRR Monthly'[reactivation_mrr] )
+			formatString: \$#,0
+			displayFolder: MRR Movements
+
+		/// MRR decreases at accounts that keep paying; stored as negative values (dbt contraction_mrr).
+		measure 'Contraction MRR' = SUM ( 'MRR Monthly'[contraction_mrr] )
+			formatString: \$#,0
+			displayFolder: MRR Movements
+
+		/// MRR lost when an account drops to 0; stored as negative values (dbt churned_mrr).
+		measure 'Churned MRR' = SUM ( 'MRR Monthly'[churned_mrr] )
+			formatString: \$#,0
+			displayFolder: MRR Movements
+
+		/// New + expansion + reactivation + contraction + churned MRR.
+		measure 'Net New MRR' = [New MRR] + [Expansion MRR] + [Reactivation MRR] + [Contraction MRR] + [Churned MRR]
+			formatString: \$#,0
+			displayFolder: MRR Movements
+
+		/// Gross MRR churn = (contraction + churned MRR) / opening MRR. For one month this is the monthly rate (1.93% in Dec 2024); over a range it is total losses over total opening MRR.
+		measure 'Gross MRR Churn %' = DIVIDE ( - ( [Contraction MRR] + [Churned MRR] ), SUM ( 'MRR Monthly'[previous_mrr] ) )
+			formatString: 0.00%
+			displayFolder: Churn
+
+		/// SaaS quick ratio = (new + expansion + reactivation MRR) / (contraction + churned MRR).
+		measure 'Quick Ratio' = DIVIDE ( [New MRR] + [Expansion MRR] + [Reactivation MRR], - ( [Contraction MRR] + [Churned MRR] ) )
+			formatString: 0.00
+			displayFolder: Churn
+
+		/// Accounts with month-end MRR above 0 in the latest month in context.
+		measure 'Paying Accounts' = VAR LastMonth = MAX ( 'MRR Monthly'[month_start] ) RETURN CALCULATE ( DISTINCTCOUNT ( 'MRR Monthly'[account_id] ), 'MRR Monthly'[month_start] = LastMonth, 'MRR Monthly'[mrr] > 0 )
+			formatString: #,0
+			displayFolder: Customers
+
+		/// Accounts that went from paying to 0 MRR at a month end (dbt mrr_movement = churn). Do not use the CRM churn flag, which does not match billing.
+		measure 'Fully Churned Accounts' = CALCULATE ( DISTINCTCOUNT ( 'MRR Monthly'[account_id] ), 'MRR Monthly'[mrr_movement] = "churn" )
+			formatString: #,0
+			displayFolder: Churn
+
+	ref table Accounts
+
+		/// Number of accounts.
+		measure 'Account Count' = COUNTROWS ( Accounts )
+			formatString: #,0
+			displayFolder: Accounts
+
+		/// Accounts with health_status = at_risk: 2 or more of the 5 documented risk flags in dbt mart_account_health.
+		measure 'At-Risk Accounts' = CALCULATE ( COUNTROWS ( Accounts ), Accounts[health_status] = "at_risk" )
+			formatString: #,0
+			displayFolder: Account Health
+
+		/// Current MRR held by at-risk accounts.
+		measure 'At-Risk MRR' = CALCULATE ( SUM ( Accounts[current_mrr] ), Accounts[health_status] = "at_risk" )
+			formatString: \$#,0
+			displayFolder: Account Health
+
+		/// Share of current MRR held by at-risk accounts.
+		measure 'At-Risk MRR %' = DIVIDE ( [At-Risk MRR], CALCULATE ( SUM ( Accounts[current_mrr] ), REMOVEFILTERS ( Accounts[health_status] ) ) )
+			formatString: 0.00%
+			displayFolder: Account Health
+
+		/// Model-expected MRR loss over the next 3 months (churn-risk model, notebook 03).
+		measure 'Expected MRR Loss 3M' = SUM ( Accounts[expected_mrr_loss_3m] )
+			formatString: \$#,0
+			displayFolder: Account Health
+
+	ref table Subscriptions
+
+		/// Full monthly MRR of churned subscriptions (is_churned = true), whole period, not offset by other subscriptions on the account.
+		measure 'Lost MRR' = CALCULATE ( SUM ( Subscriptions[mrr_amount] ), Subscriptions[is_churned] = TRUE () )
+			formatString: \$#,0
+			displayFolder: Churn
+
+		/// Share of lost MRR in the current plan tier, against lost MRR across all tiers.
+		measure 'Lost MRR Share' = DIVIDE ( [Lost MRR], CALCULATE ( [Lost MRR], REMOVEFILTERS ( Subscriptions[plan_tier] ) ) )
+			formatString: 0.00%
+			displayFolder: Churn
+
+	ref table 'Support Tickets'
+
+		/// Number of support tickets.
+		measure 'Ticket Count' = COUNTROWS ( 'Support Tickets' )
+			formatString: #,0
+			displayFolder: Support
+
+		/// Average first response time in minutes.
+		measure 'Avg First Response (min)' = AVERAGE ( 'Support Tickets'[first_response_time_minutes] )
+			formatString: 0.00
+			displayFolder: Support
+
+		/// Average resolution time in hours (all tickets are closed).
+		measure 'Avg Resolution (hrs)' = AVERAGE ( 'Support Tickets'[resolution_time_hours] )
+			formatString: 0.00
+			displayFolder: Support
+
+		/// Escalated tickets / all tickets.
+		measure 'Escalation Rate' = DIVIDE ( CALCULATE ( COUNTROWS ( 'Support Tickets' ), 'Support Tickets'[is_escalated] = TRUE () ), COUNTROWS ( 'Support Tickets' ) )
+			formatString: 0.00%
+			displayFolder: Support
+
+		/// Average satisfaction score among tickets that have one; blank scores are excluded, not counted as zero.
+		measure 'Avg CSAT' = AVERAGE ( 'Support Tickets'[satisfaction_score] )
+			formatString: 0.00
+			displayFolder: Support

@@ -1,0 +1,257 @@
+table 'MRR Monthly'
+	lineageTag: 48c1ce86-a140-47c2-9fd6-14dbe902d6de
+
+	/// Month-end MRR for the latest month in the current filter context (December 2024 when unfiltered). Same definition as dbt fct_mrr_monthly.mrr: subscriptions active at month end, trials count as 0.
+	measure 'Month-End MRR' = VAR LastMonth = MAX ( 'MRR Monthly'[month_start] ) RETURN CALCULATE ( SUM ( 'MRR Monthly'[mrr] ), 'MRR Monthly'[month_start] = LastMonth )
+		formatString: \$#,0
+		displayFolder: Revenue
+		lineageTag: 0a11260f-9dfc-4a13-b526-6f7d7f804bb5
+
+	/// Annual recurring revenue = month-end MRR x 12.
+	measure 'Month-End ARR' = [Month-End MRR] * 12
+		formatString: \$#,0
+		displayFolder: Revenue
+		lineageTag: d011bf39-140b-453d-99ed-5eaeaa36ae31
+
+	/// MRR for the month before the latest month in context.
+	measure 'MRR Prior Month' = CALCULATE ( [Month-End MRR], DATEADD ( 'Date'[Date], -1, MONTH ) )
+		formatString: \$#,0
+		displayFolder: Revenue
+		lineageTag: b277dd4c-34cb-40f8-9319-ed09281b06b2
+
+	/// Month-over-month MRR growth = (MRR - prior month MRR) / prior month MRR.
+	measure 'MoM MRR Growth %' = DIVIDE ( [Month-End MRR] - [MRR Prior Month], [MRR Prior Month] )
+		formatString: 0.00%
+		displayFolder: Revenue
+		lineageTag: 19226507-7315-4068-ad11-0cdc5d464852
+
+	/// MRR from accounts in their first paid month (dbt new_mrr). Excludes reactivations.
+	measure 'New MRR' = SUM ( 'MRR Monthly'[new_mrr] )
+		formatString: \$#,0
+		displayFolder: MRR Movements
+		lineageTag: 42d78da4-393e-45f9-90aa-022a4ec94a63
+
+	/// Month-over-month MRR increases at already-paying accounts (dbt expansion_mrr).
+	measure 'Expansion MRR' = SUM ( 'MRR Monthly'[expansion_mrr] )
+		formatString: \$#,0
+		displayFolder: MRR Movements
+		lineageTag: c6ac0523-ca08-48fd-a2d4-e21bd003058b
+
+	/// MRR from accounts returning after a month at 0 (dbt reactivation_mrr).
+	measure 'Reactivation MRR' = SUM ( 'MRR Monthly'[reactivation_mrr] )
+		formatString: \$#,0
+		displayFolder: MRR Movements
+		lineageTag: 5072814e-b580-4d80-aa5c-3845811956dc
+
+	/// MRR decreases at accounts that keep paying; stored as negative values (dbt contraction_mrr).
+	measure 'Contraction MRR' = SUM ( 'MRR Monthly'[contraction_mrr] )
+		formatString: \$#,0
+		displayFolder: MRR Movements
+		lineageTag: 768f0996-eee0-4575-9be6-ccc444685998
+
+	/// MRR lost when an account drops to 0; stored as negative values (dbt churned_mrr).
+	measure 'Churned MRR' = SUM ( 'MRR Monthly'[churned_mrr] )
+		formatString: \$#,0
+		displayFolder: MRR Movements
+		lineageTag: b8ec8e73-46e1-4986-bb7b-46599e8f74b3
+
+	/// New + expansion + reactivation + contraction + churned MRR.
+	measure 'Net New MRR' = [New MRR] + [Expansion MRR] + [Reactivation MRR] + [Contraction MRR] + [Churned MRR]
+		formatString: \$#,0
+		displayFolder: MRR Movements
+		lineageTag: 8facadc6-a75e-4acd-8aa3-976c35447873
+
+	/// Gross MRR churn = (contraction + churned MRR) / opening MRR. For one month this is the monthly rate (1.93% in Dec 2024); over a range it is total losses over total opening MRR.
+	measure 'Gross MRR Churn %' = DIVIDE ( - ( [Contraction MRR] + [Churned MRR] ), SUM ( 'MRR Monthly'[previous_mrr] ) )
+		formatString: 0.00%
+		displayFolder: Churn
+		lineageTag: 2d8f76cd-6923-439e-996d-e648706fb254
+
+	/// SaaS quick ratio = (new + expansion + reactivation MRR) / (contraction + churned MRR).
+	measure 'Quick Ratio' = DIVIDE ( [New MRR] + [Expansion MRR] + [Reactivation MRR], - ( [Contraction MRR] + [Churned MRR] ) )
+		formatString: 0.00
+		displayFolder: Churn
+		lineageTag: 852439c5-fba1-4ba0-8c94-a72b046080a9
+
+	/// Accounts with month-end MRR above 0 in the latest month in context.
+	measure 'Paying Accounts' = VAR LastMonth = MAX ( 'MRR Monthly'[month_start] ) RETURN CALCULATE ( DISTINCTCOUNT ( 'MRR Monthly'[account_id] ), 'MRR Monthly'[month_start] = LastMonth, 'MRR Monthly'[mrr] > 0 )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 1696a326-ec18-44e3-9d23-852cbc4c4a7b
+
+	/// Accounts that went from paying to 0 MRR at a month end (dbt mrr_movement = churn). Do not use the CRM churn flag, which does not match billing.
+	measure 'Fully Churned Accounts' = CALCULATE ( DISTINCTCOUNT ( 'MRR Monthly'[account_id] ), 'MRR Monthly'[mrr_movement] = "churn" )
+		formatString: #,0
+		displayFolder: Churn
+		lineageTag: c5f1d50a-c2be-4b1e-adad-6591e73f53b5
+
+	column account_id
+		dataType: string
+		lineageTag: 4af8e32f-5653-468e-a8fe-eb70a71d29cd
+		summarizeBy: none
+		sourceColumn: account_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_start
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: d788f485-d0c4-4d1e-a8ca-2365c5baba6b
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column month_end
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 2a8a6583-7548-4f86-84b6-f1d582074fc6
+		summarizeBy: none
+		sourceColumn: month_end
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column active_subscriptions
+		dataType: int64
+		formatString: 0
+		lineageTag: 818e2f20-674a-43ab-83d9-52e5d4cdc796
+		summarizeBy: sum
+		sourceColumn: active_subscriptions
+
+		annotation SummarizationSetBy = Automatic
+
+	column paid_subscriptions
+		dataType: int64
+		formatString: 0
+		lineageTag: 637379e8-4a88-4c6e-a74c-5fa3b8d1ad4b
+		summarizeBy: sum
+		sourceColumn: paid_subscriptions
+
+		annotation SummarizationSetBy = Automatic
+
+	column previous_mrr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: a0e37007-b7bc-4a82-b371-3f4d231a9e96
+		summarizeBy: sum
+		sourceColumn: previous_mrr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column mrr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: 09d71de4-ce94-46e7-95df-2c3efc2ac8b7
+		summarizeBy: sum
+		sourceColumn: mrr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column arr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: 5c0b2cc1-952b-40ce-a356-626b64ad3278
+		summarizeBy: sum
+		sourceColumn: arr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column mrr_change
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: 12474494-b157-4a4d-bf90-be51be3d1d6a
+		summarizeBy: sum
+		sourceColumn: mrr_change
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column mrr_movement
+		dataType: string
+		lineageTag: 9328ceca-edde-44ac-9978-b74d366ff5d8
+		summarizeBy: none
+		sourceColumn: mrr_movement
+
+		annotation SummarizationSetBy = Automatic
+
+	column new_mrr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: e1efcaec-f2a1-4a66-b4fe-51109d779b30
+		summarizeBy: sum
+		sourceColumn: new_mrr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column expansion_mrr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: dada2336-b270-4be5-ac57-27019fed4df7
+		summarizeBy: sum
+		sourceColumn: expansion_mrr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column contraction_mrr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: eb1403e5-ec0a-49a8-9dba-8cf11fe22ca6
+		summarizeBy: sum
+		sourceColumn: contraction_mrr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column churned_mrr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: ce3ccd3e-824a-4bdc-a8a5-59bd689cc864
+		summarizeBy: sum
+		sourceColumn: churned_mrr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column reactivation_mrr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: 4f581bd8-6feb-4bf6-aed6-9286b62e5707
+		summarizeBy: sum
+		sourceColumn: reactivation_mrr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	partition 'MRR Monthly' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "mrr_monthly.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"account_id", type text}, {"account_name", type text}, {"industry", type text}, {"country", type text}, {"month_start", type date}, {"month_end", type date}, {"active_subscriptions", Int64.Type}, {"paid_subscriptions", Int64.Type}, {"previous_mrr", Currency.Type}, {"mrr", Currency.Type}, {"arr", Currency.Type}, {"mrr_change", Currency.Type}, {"mrr_movement", type text}, {"new_mrr", Currency.Type}, {"expansion_mrr", Currency.Type}, {"contraction_mrr", Currency.Type}, {"churned_mrr", Currency.Type}, {"reactivation_mrr", Currency.Type}}, "en-US"),
+				    DropDuplicateAttributes = Table.RemoveColumns(Typed, {"account_name", "industry", "country"})
+				in
+				    DropDuplicateAttributes
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

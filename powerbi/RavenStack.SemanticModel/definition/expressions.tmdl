@@ -1,0 +1,7 @@
+expression DataFolder = "C:\Projects\ravenstack-dbt\tableau\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: efed5046-1123-43f9-99d0-92afc388418f
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+

@@ -1,0 +1,178 @@
+table Subscriptions
+	lineageTag: c06a9f21-cb30-4475-a976-210c4ba571da
+
+	/// Full monthly MRR of churned subscriptions (is_churned = true), whole period, not offset by other subscriptions on the account.
+	measure 'Lost MRR' = CALCULATE ( SUM ( Subscriptions[mrr_amount] ), Subscriptions[is_churned] = TRUE () )
+		formatString: \$#,0
+		displayFolder: Churn
+		lineageTag: 980a0d68-af2e-49f1-82b2-599558853ee2
+
+	/// Share of lost MRR in the current plan tier, against lost MRR across all tiers.
+	measure 'Lost MRR Share' = DIVIDE ( [Lost MRR], CALCULATE ( [Lost MRR], REMOVEFILTERS ( Subscriptions[plan_tier] ) ) )
+		formatString: 0.00%
+		displayFolder: Churn
+		lineageTag: 9d12dbdb-0a95-445f-961c-34132ff2eae0
+
+	column subscription_id
+		dataType: string
+		lineageTag: 52bf0767-c92b-4ae0-b8dc-d6cf39e9124c
+		summarizeBy: none
+		sourceColumn: subscription_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column account_id
+		dataType: string
+		lineageTag: def44622-bbc3-463f-89be-1b18d300e0c6
+		summarizeBy: none
+		sourceColumn: account_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column plan_tier
+		dataType: string
+		lineageTag: 881873e9-8963-4821-99b9-cdfa1a3e0662
+		summarizeBy: none
+		sourceColumn: plan_tier
+
+		annotation SummarizationSetBy = Automatic
+
+	column billing_frequency
+		dataType: string
+		lineageTag: f221f53b-a84a-48ec-821a-94ebf82ee1d3
+		summarizeBy: none
+		sourceColumn: billing_frequency
+
+		annotation SummarizationSetBy = Automatic
+
+	column seats
+		dataType: int64
+		formatString: 0
+		lineageTag: e19a20aa-a966-4b3d-8ce4-dfe0899f546e
+		summarizeBy: sum
+		sourceColumn: seats
+
+		annotation SummarizationSetBy = Automatic
+
+	column mrr_amount
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: 7548507c-4df8-479d-99d4-3c83110b61f3
+		summarizeBy: sum
+		sourceColumn: mrr_amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column start_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: bdf2db3d-7357-4df7-9fff-d967abd487f9
+		summarizeBy: none
+		sourceColumn: start_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column end_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 549b3f61-1bd8-45bd-a7d1-f566b7190d0e
+		summarizeBy: none
+		sourceColumn: end_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column start_month
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: fb9ce58f-7757-4261-a633-3efe620fe23d
+		summarizeBy: none
+		sourceColumn: start_month
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column lifetime_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 704faf78-8b42-4f88-9e53-9ef228c5c3ab
+		summarizeBy: sum
+		sourceColumn: lifetime_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_trial
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: df800e08-721f-4fa5-a09f-a6b30804d2fa
+		summarizeBy: none
+		sourceColumn: is_trial
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_auto_renew
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a062f190-63dc-49dc-bf9d-3f6472d6537d
+		summarizeBy: none
+		sourceColumn: is_auto_renew
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_churned
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 2f2af334-ce16-4a20-a609-f6bb5ae5c9fc
+		summarizeBy: none
+		sourceColumn: is_churned
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_active
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 63789f30-a5ca-48b0-9deb-3aa6462fec25
+		summarizeBy: none
+		sourceColumn: is_active
+
+		annotation SummarizationSetBy = Automatic
+
+	column usage_events
+		dataType: int64
+		formatString: 0
+		lineageTag: f19c9368-1e52-4873-8e79-6d3a006057e4
+		summarizeBy: sum
+		sourceColumn: usage_events
+
+		annotation SummarizationSetBy = Automatic
+
+	column distinct_features_used
+		dataType: int64
+		formatString: 0
+		lineageTag: 09911018-ee6f-4eaf-888e-b13cfd210a17
+		summarizeBy: sum
+		sourceColumn: distinct_features_used
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Subscriptions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "subscriptions.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"subscription_id", type text}, {"account_id", type text}, {"industry", type text}, {"plan_tier", type text}, {"billing_frequency", type text}, {"seats", Int64.Type}, {"mrr_amount", Currency.Type}, {"start_date", type date}, {"end_date", type date}, {"start_month", type date}, {"lifetime_days", Int64.Type}, {"is_trial", type logical}, {"is_auto_renew", type logical}, {"is_churned", type logical}, {"is_active", type logical}, {"usage_events", Int64.Type}, {"distinct_features_used", Int64.Type}}, "en-US"),
+				    DropDuplicateAttributes = Table.RemoveColumns(Typed, {"industry"})
+				in
+				    DropDuplicateAttributes
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

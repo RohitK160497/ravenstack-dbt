@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "RavenStack"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "535a0945-c678-474e-ab87-45231c73b7f2"
+  }
+}

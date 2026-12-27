@@ -1,0 +1,150 @@
+table 'Support Tickets'
+	lineageTag: eb729796-7776-4425-b439-4765e3d4e751
+
+	/// Number of support tickets.
+	measure 'Ticket Count' = COUNTROWS ( 'Support Tickets' )
+		formatString: #,0
+		displayFolder: Support
+		lineageTag: 299d7006-9e63-4681-a036-8c563b6de771
+
+	/// Average first response time in minutes.
+	measure 'Avg First Response (min)' = AVERAGE ( 'Support Tickets'[first_response_time_minutes] )
+		formatString: 0.00
+		displayFolder: Support
+		lineageTag: 35381a22-3098-4982-ae7b-fb32ba459f7e
+
+	/// Average resolution time in hours (all tickets are closed).
+	measure 'Avg Resolution (hrs)' = AVERAGE ( 'Support Tickets'[resolution_time_hours] )
+		formatString: 0.00
+		displayFolder: Support
+		lineageTag: bf4cdedb-9923-44e8-9e0e-ddf0ab72d10a
+
+	/// Escalated tickets / all tickets.
+	measure 'Escalation Rate' = DIVIDE ( CALCULATE ( COUNTROWS ( 'Support Tickets' ), 'Support Tickets'[is_escalated] = TRUE () ), COUNTROWS ( 'Support Tickets' ) )
+		formatString: 0.00%
+		displayFolder: Support
+		lineageTag: ba48cd47-b18c-48ab-bcc2-aeba2e0dfcea
+
+	/// Average satisfaction score among tickets that have one; blank scores are excluded, not counted as zero.
+	measure 'Avg CSAT' = AVERAGE ( 'Support Tickets'[satisfaction_score] )
+		formatString: 0.00
+		displayFolder: Support
+		lineageTag: 92573db3-9b85-4c77-9868-652e355649b2
+
+	column ticket_id
+		dataType: string
+		lineageTag: 4421fc6c-3d2b-49b6-895b-c19dc7db75a2
+		summarizeBy: none
+		sourceColumn: ticket_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column account_id
+		dataType: string
+		lineageTag: 0f8feffd-c2f6-4743-bb11-ef278ce38f65
+		summarizeBy: none
+		sourceColumn: account_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column submitted_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 1d6de52e-6cf8-4305-bed2-a0a44be134d8
+		summarizeBy: none
+		sourceColumn: submitted_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column submitted_month
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 9c977193-5915-45ea-a0fa-d8afac91944a
+		summarizeBy: none
+		sourceColumn: submitted_month
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column priority
+		dataType: string
+		lineageTag: 7c3c6ac2-90db-45c1-a466-e77536b46e5c
+		summarizeBy: none
+		sourceColumn: priority
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_response_time_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: 5cedfdf5-4a2a-419c-8804-f947076d4ab6
+		summarizeBy: sum
+		sourceColumn: first_response_time_minutes
+
+		annotation SummarizationSetBy = Automatic
+
+	column resolution_time_hours
+		dataType: double
+		lineageTag: 6535c670-fd84-4acf-bf7c-55059265081f
+		summarizeBy: sum
+		sourceColumn: resolution_time_hours
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column satisfaction_score
+		dataType: int64
+		formatString: 0
+		lineageTag: 9c3a88af-42ab-442e-949b-0c7b8c77ef99
+		summarizeBy: sum
+		sourceColumn: satisfaction_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_low_satisfaction
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: dfee732d-b431-43ae-8841-c041ed3069f1
+		summarizeBy: none
+		sourceColumn: is_low_satisfaction
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_escalated
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 3cd8f358-2a7e-4f7b-91b5-7e7155eecded
+		summarizeBy: none
+		sourceColumn: is_escalated
+
+		annotation SummarizationSetBy = Automatic
+
+	column account_mrr_at_submission
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: 8508e522-d148-44f2-9f8d-01eff277c0a8
+		summarizeBy: sum
+		sourceColumn: account_mrr_at_submission
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	partition 'Support Tickets' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "support_tickets.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"ticket_id", type text}, {"account_id", type text}, {"submitted_date", type date}, {"submitted_month", type date}, {"priority", type text}, {"first_response_time_minutes", Int64.Type}, {"resolution_time_hours", type number}, {"satisfaction_score", Int64.Type}, {"is_low_satisfaction", type logical}, {"is_escalated", type logical}, {"account_mrr_at_submission", Currency.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

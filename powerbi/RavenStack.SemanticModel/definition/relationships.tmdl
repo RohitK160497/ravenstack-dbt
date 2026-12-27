@@ -1,0 +1,24 @@
+relationship AutoDetected_7f8f2869-ccce-45c6-a804-3a711e15b7a7
+	fromColumn: 'MRR Monthly'.account_id
+	toColumn: Accounts.account_id
+
+relationship AutoDetected_de32ba6a-ad87-447d-8e93-e32eb8c926c3
+	fromColumn: Subscriptions.account_id
+	toColumn: Accounts.account_id
+
+relationship AutoDetected_1a964e3a-7e26-4c1c-8f43-192c51ab5f4a
+	fromColumn: 'Support Tickets'.account_id
+	toColumn: Accounts.account_id
+
+relationship mrr_month_start_to_date
+	fromColumn: 'MRR Monthly'.month_start
+	toColumn: Date.Date
+
+relationship ticket_submitted_to_date
+	fromColumn: 'Support Tickets'.submitted_date
+	toColumn: Date.Date
+
+relationship subscription_start_to_date
+	fromColumn: Subscriptions.start_date
+	toColumn: Date.Date
+

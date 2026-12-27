@@ -19,6 +19,7 @@ An end-to-end analytics engineering project on a synthetic B2B SaaS dataset (Rav
 | Snowflake | cloud warehouse target (same models, same tests) |
 | dbt_utils | surrogate keys, date spine, extra generic tests |
 | Tableau Public | three-page dashboard (revenue, retention, risk) |
+| Power BI (PBIP / TMDL) | governed semantic model with documented measures |
 
 ## Architecture
 
@@ -119,6 +120,16 @@ Published on **[Tableau Public](https://public.tableau.com/app/profile/rohit.khi
 
 The dashboard reads the CSVs in `tableau/`, produced from the marts by `python scripts/export_for_tableau.py`. The packaged workbook is `tableau/ravenstack_dashboard.twbx` (opens in the free Tableau Public desktop app).
 
+## Power BI semantic model (PBIP)
+
+The same metric definitions also live in a governed **Power BI semantic model**, saved as a Power BI Project ([`powerbi/`](powerbi)) so the model is plain-text TMDL in git:
+
+- **Star schema:** `Accounts` dimension; `MRR Monthly`, `Subscriptions` and `Support Tickets` facts; a marked `Date` table; auto date/time off.
+- **26 measures with descriptions** that match the dbt definitions (Month-End MRR, Gross MRR Churn %, Quick Ratio, At-Risk MRR %, and others), grouped in display folders.
+- **Verified:** a DAX query checks 20 measures against the evaluation answer key, and all 20 match.
+
+See [`powerbi/README.md`](powerbi/README.md) for the model and how to open it.
+
 ## AI evaluation: governed vs raw data (Week 5)
 
 Can an AI assistant answer business questions correctly, and does a governed dbt layer help? I wrote **30 business questions** with **verified SQL answers** computed from the tested marts, then had the same model (Claude Opus 5.5 in Claude Code) answer all 30 under two conditions:
@@ -193,3 +204,4 @@ dbt docs serve --port 8080
 - ~~**CI:** GitHub Actions runs `dbt deps` + `dbt build` (DuckDB, all 103 nodes) on every push and pull request~~ ✅ done ([workflow](.github/workflows/dbt-build.yml)).
 - ~~**Learning:** dbt Fundamentals course (dbt Labs)~~ ✅ completed.
 - ~~**Week 5:** AI evaluation, governed (dbt MCP) vs raw data, 30 questions with a verified answer key~~ ✅ done: 100% vs 80%.
+- ~~**Power BI semantic model:** 26 governed measures in PBIP/TMDL, verified against the answer key~~ ✅ done.

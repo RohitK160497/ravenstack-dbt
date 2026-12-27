@@ -1,0 +1,23 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-UM
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder","Accounts","MRR Monthly","Subscriptions","Support Tickets"]
+
+annotation PBI_ProTooling = ["DaxQueryView_Desktop","DevMode","TMDLView_Desktop"]
+
+ref table Accounts
+ref table 'MRR Monthly'
+ref table Subscriptions
+ref table 'Support Tickets'
+ref table Date
+
+ref cultureInfo en-US
+

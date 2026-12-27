@@ -22,3 +22,6 @@ ravenstack/dbt_packages/
 # Python cache files
 __pycache__/
 *.pyc
+# Power BI project: local settings and data cache
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

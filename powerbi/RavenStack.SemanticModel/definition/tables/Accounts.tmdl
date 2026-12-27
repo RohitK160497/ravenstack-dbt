@@ -1,0 +1,277 @@
+table Accounts
+	lineageTag: b2d110af-ce5c-4625-bae7-1c90587a25b2
+
+	/// Number of accounts.
+	measure 'Account Count' = COUNTROWS ( Accounts )
+		formatString: #,0
+		displayFolder: Accounts
+		lineageTag: eee824da-9e49-4cf2-a4a3-f2ed455f75ee
+
+	/// Accounts with health_status = at_risk: 2 or more of the 5 documented risk flags in dbt mart_account_health.
+	measure 'At-Risk Accounts' = CALCULATE ( COUNTROWS ( Accounts ), Accounts[health_status] = "at_risk" )
+		formatString: #,0
+		displayFolder: Account Health
+		lineageTag: 1613f307-be45-488c-9114-7757fa8b8d64
+
+	/// Current MRR held by at-risk accounts.
+	measure 'At-Risk MRR' = CALCULATE ( SUM ( Accounts[current_mrr] ), Accounts[health_status] = "at_risk" )
+		formatString: \$#,0
+		displayFolder: Account Health
+		lineageTag: 6d8bf36d-36d5-4614-b9f4-d5390cb6cd92
+
+	/// Share of current MRR held by at-risk accounts.
+	measure 'At-Risk MRR %' = DIVIDE ( [At-Risk MRR], CALCULATE ( SUM ( Accounts[current_mrr] ), REMOVEFILTERS ( Accounts[health_status] ) ) )
+		formatString: 0.00%
+		displayFolder: Account Health
+		lineageTag: 5aa34552-ea90-41c4-8c7a-41f8f7a347cb
+
+	/// Model-expected MRR loss over the next 3 months (churn-risk model, notebook 03).
+	measure 'Expected MRR Loss 3M' = SUM ( Accounts[expected_mrr_loss_3m] )
+		formatString: \$#,0
+		displayFolder: Account Health
+		lineageTag: a3800215-4dcd-4dbd-b118-f0391e010c53
+
+	column account_id
+		dataType: string
+		lineageTag: 5ba04922-8d61-4015-a1bb-d900dce3f83e
+		summarizeBy: none
+		sourceColumn: account_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column account_name
+		dataType: string
+		lineageTag: 2254cf20-a0eb-4249-bbaa-4d5f3588f5a4
+		summarizeBy: none
+		sourceColumn: account_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column industry
+		dataType: string
+		lineageTag: 195453c7-ef54-4aa3-8014-bc75cc7fa528
+		summarizeBy: none
+		sourceColumn: industry
+
+		annotation SummarizationSetBy = Automatic
+
+	column country
+		dataType: string
+		lineageTag: 801ee19a-dfd3-4ca3-9411-c0af6d9b1397
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = Automatic
+
+	column referral_source
+		dataType: string
+		lineageTag: 18a22bf7-f062-4d3b-ba9f-1682832056ef
+		summarizeBy: none
+		sourceColumn: referral_source
+
+		annotation SummarizationSetBy = Automatic
+
+	column signup_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 426d73b8-3303-4045-beb8-29e598cc2400
+		summarizeBy: none
+		sourceColumn: signup_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column first_paid_month
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8614fd88-44c1-4131-83d1-80522842b2dc
+		summarizeBy: none
+		sourceColumn: first_paid_month
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column started_with_trial
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 1795fba7-a92f-4d71-ab71-456853f5d887
+		summarizeBy: none
+		sourceColumn: started_with_trial
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_subscriptions
+		dataType: int64
+		formatString: 0
+		lineageTag: 21f63441-8486-43ab-9afb-e53f4f8d3f61
+		summarizeBy: sum
+		sourceColumn: total_subscriptions
+
+		annotation SummarizationSetBy = Automatic
+
+	column active_subscriptions
+		dataType: int64
+		formatString: 0
+		lineageTag: a25e4e90-98bb-4fba-944c-2bad1f068fd2
+		summarizeBy: sum
+		sourceColumn: active_subscriptions
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_mrr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: 0ce81239-db56-4cb4-8710-3c821b6bdb5e
+		summarizeBy: sum
+		sourceColumn: current_mrr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column current_arr
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: 15cf98fc-d6a3-44c2-a8bb-bc21c57c6656
+		summarizeBy: sum
+		sourceColumn: current_arr
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column health_status
+		dataType: string
+		lineageTag: f1b19c16-3d59-453f-aa5f-ea6ad6eae721
+		summarizeBy: none
+		sourceColumn: health_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column risk_flag_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 6b421f21-2706-4616-8838-05d5de7f395b
+		summarizeBy: sum
+		sourceColumn: risk_flag_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column flag_mrr_declining
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a4049915-2b3e-43cd-aebc-216dfd40c393
+		summarizeBy: none
+		sourceColumn: flag_mrr_declining
+
+		annotation SummarizationSetBy = Automatic
+
+	column flag_low_usage
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: b9cac733-f93b-4489-9a25-89850286c517
+		summarizeBy: none
+		sourceColumn: flag_low_usage
+
+		annotation SummarizationSetBy = Automatic
+
+	column flag_recent_escalation
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 04b41942-4e89-4272-bf67-29c75ba2cfee
+		summarizeBy: none
+		sourceColumn: flag_recent_escalation
+
+		annotation SummarizationSetBy = Automatic
+
+	column flag_low_csat
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: f95fba21-6ea0-4681-a120-2fdd8a22ed20
+		summarizeBy: none
+		sourceColumn: flag_low_csat
+
+		annotation SummarizationSetBy = Automatic
+
+	column flag_repeat_churn_events
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8fef2852-269c-4f60-b232-c5a8aa2a76d0
+		summarizeBy: none
+		sourceColumn: flag_repeat_churn_events
+
+		annotation SummarizationSetBy = Automatic
+
+	column tickets_recent
+		dataType: int64
+		formatString: 0
+		lineageTag: 66dbd139-0287-43c8-bc7d-9c0fe6b58788
+		summarizeBy: sum
+		sourceColumn: tickets_recent
+
+		annotation SummarizationSetBy = Automatic
+
+	column usage_events_recent
+		dataType: int64
+		formatString: 0
+		lineageTag: 3981a5e0-be51-4af5-9def-6d1766f46415
+		summarizeBy: sum
+		sourceColumn: usage_events_recent
+
+		annotation SummarizationSetBy = Automatic
+
+	column risk_score
+		dataType: double
+		lineageTag: 76a00b1e-4d6d-4683-a53c-dd6487ffd5cd
+		summarizeBy: sum
+		sourceColumn: risk_score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column risk_decile
+		dataType: int64
+		formatString: 0
+		lineageTag: 03e5e66a-4a0b-472a-bb40-09effd46af9e
+		summarizeBy: sum
+		sourceColumn: risk_decile
+
+		annotation SummarizationSetBy = Automatic
+
+	column expected_mrr_loss_3m
+		dataType: decimal
+		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
+		lineageTag: ce89137a-d5f9-48a3-b6f7-18a895064d61
+		summarizeBy: sum
+		sourceColumn: expected_mrr_loss_3m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-UM"}
+
+	column is_model_top_20pct
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 0a938873-35d7-46c8-91cb-7fccea5f068a
+		summarizeBy: none
+		sourceColumn: is_model_top_20pct
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Accounts = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "accounts.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"account_id", type text}, {"account_name", type text}, {"industry", type text}, {"country", type text}, {"referral_source", type text}, {"signup_date", type date}, {"first_paid_month", type date}, {"started_with_trial", type logical}, {"total_subscriptions", Int64.Type}, {"active_subscriptions", Int64.Type}, {"current_mrr", Currency.Type}, {"current_arr", Currency.Type}, {"health_status", type text}, {"risk_flag_count", Int64.Type}, {"flag_mrr_declining", type logical}, {"flag_low_usage", type logical}, {"flag_recent_escalation", type logical}, {"flag_low_csat", type logical}, {"flag_repeat_churn_events", type logical}, {"tickets_recent", Int64.Type}, {"usage_events_recent", Int64.Type}, {"risk_score", type number}, {"risk_decile", Int64.Type}, {"expected_mrr_loss_3m", Currency.Type}, {"is_model_top_20pct", type logical}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

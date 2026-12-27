@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "RavenStack"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2c7885db-2a16-4cb4-80cc-5eac61d89b0d"
+  }
+}
